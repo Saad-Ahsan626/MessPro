@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "742551094748",
+    "project_id": "messpro-4c462",
+    "storage_bucket": "messpro-4c462.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:742551094748:android:c3e552d3043ddc925dfb19",
+        "android_client_info": {
+          "package_name": "com.example.mess_pro"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC4SQ36h7S_NqXzuLk5j82bSu3sRbA3yBc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:742551094748:android:a1a0b269b54f95fb5dfb19",
+        "android_client_info": {
+          "package_name": "com.messpro.messpro"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC4SQ36h7S_NqXzuLk5j82bSu3sRbA3yBc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

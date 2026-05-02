@@ -34,3 +34,8 @@ build/
 *.swp
 *.log
 .DS_Store
+
+
+
+lib/firebase_options.dart
+firebase.json
