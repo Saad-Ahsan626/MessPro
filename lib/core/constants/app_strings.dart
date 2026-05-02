@@ -1,6 +1,7 @@
 class AppStrings {
   AppStrings._();
 
+
   static const String appName = 'MessPro';
   static const String tagline = 'UET Hostel Mess Management';
   static const String loginTitle = 'Welcome to MessPro';
