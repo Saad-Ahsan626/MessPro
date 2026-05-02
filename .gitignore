@@ -1,0 +1,36 @@
+# --- NON-ANDROID PLATFORMS ---
+# Ignore all other platform-specific folders
+/ios/
+/web/
+/linux/
+/macos/
+/windows/
+
+# --- FLUTTER & DART ---
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+/android/app/debug/
+/android/app/profile/
+/android/app/release/
+
+# --- ANDROID SPECIFIC ---
+.gradle/
+/android/local.properties
+/android/key.properties
+/android/**/generated/
+*.keystore
+*.jks
+*.properties
+!/android/gradle.properties
+
+# --- IDE & SYSTEM ---
+.idea/
+.vscode/
+*.swp
+*.log
+.DS_Store
