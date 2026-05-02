@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
+
   static const Color primary = Color(0xFF2E7D32); // Deep green
   static const Color primaryLight = Color(0xFF4CAF50); // Light green
   static const Color accent = Color(0xFFFFA000); // Amber for warnings
