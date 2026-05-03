@@ -22,9 +22,12 @@ class MessProApp extends ConsumerWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
         useMaterial3: true,
-        fontFamily: 'Inter',
       ),
       routerConfig: router,
+      builder: (context, child) {
+        return child ??
+            const Scaffold(body: Center(child: CircularProgressIndicator()));
+      },
     );
   }
 }

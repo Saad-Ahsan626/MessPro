@@ -13,7 +13,9 @@ class ManagerHomeScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(loginProvider.notifier).signOut(),
+            onPressed: () async {
+              await ref.read(loginProvider.notifier).signOut();
+            },
           ),
         ],
       ),
