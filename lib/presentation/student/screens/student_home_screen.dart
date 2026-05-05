@@ -17,7 +17,21 @@ class StudentHomeScreen extends ConsumerWidget {
     final todayAttendance = ref.watch(todayAttendanceProvider);
     final serverTime = ref.watch(serverTimeProvider);
     final markingState = ref.watch(attendanceNotifierProvider);
+    final currentDate = ref.watch(currentDateProvider);
     final isMarking = markingState is AsyncLoading;
+
+
+    // Listen for marking errors
+    ref.listen<AsyncValue<void>>(attendanceNotifierProvider, (_, next) {
+      if (next is AsyncError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update: ${next.error}'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    });
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -45,51 +59,43 @@ class StudentHomeScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          const TodayHeader(),
+          TodayHeader(date: currentDate),
           Expanded(
-            child: serverTime.when(
+            child: todayAttendance.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.wifi_off, size: 48, color: Colors.grey),
-                    const SizedBox(height: 12),
-                    const Text('Could not fetch server time'),
-                    const SizedBox(height: 8),
-                    ElevatedButton(
-                      onPressed: () =>
-                          ref.invalidate(serverTimeProvider),
-                      child: const Text('Retry'),
-                    ),
-                  ],
+                child: Padding(
+                  padding: const EdgeInsets.all(20.0),
+                  child: Text(
+                    'Error: $e',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.error),
+                  ),
                 ),
               ),
-              data: (now) {
+
+              data: (attendance) {
+                // Determine if marking is open (default to open if server time is loading)
+                final now = serverTime.value ?? currentDate;
                 final lunchOpen = CutoffUtils.isMarkingOpen(
                   serverTime: now,
-                  date: DateTime.now(),
+                  date: currentDate,
                   meal: MealType.lunch,
                 );
                 final dinnerOpen = CutoffUtils.isMarkingOpen(
                   serverTime: now,
-                  date: DateTime.now(),
+                  date: currentDate,
                   meal: MealType.dinner,
                 );
 
-                return todayAttendance.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (e, _) =>
-                      const Center(child: Text('Failed to load attendance')),
-                  data: (attendance) => _buildContent(
-                    context: context,
-                    ref: ref,
-                    attendance: attendance,
-                    lunchOpen: lunchOpen,
-                    dinnerOpen: dinnerOpen,
-                    isMarking: isMarking,
-                  ),
+                return _buildContent(
+                  context: context,
+                  ref: ref,
+                  attendance: attendance,
+                  currentDate: currentDate,
+                  lunchOpen: lunchOpen,
+                  dinnerOpen: dinnerOpen,
+                  isMarking: isMarking,
                 );
               },
             ),
@@ -97,16 +103,19 @@ class StudentHomeScreen extends ConsumerWidget {
         ],
       ),
     );
+
   }
 
   Widget _buildContent({
     required BuildContext context,
     required WidgetRef ref,
     required AttendanceModel attendance,
+    required DateTime currentDate,
     required bool lunchOpen,
     required bool dinnerOpen,
     required bool isMarking,
   }) {
+
     return ListView(
       padding: const EdgeInsets.only(top: 20, bottom: 32),
       children: [
@@ -132,13 +141,14 @@ class StudentHomeScreen extends ConsumerWidget {
           isLoading: isMarking,
           onToggle: lunchOpen
               ? () => ref.read(attendanceNotifierProvider.notifier).markMeal(
-                    date: DateTime.now(),
+                    date: currentDate,
                     lunch: !attendance.lunch,
                     dinner: null,
                     current: attendance,
                   )
               : null,
         ),
+
 
         // Dinner card
         MealCard(
@@ -148,13 +158,14 @@ class StudentHomeScreen extends ConsumerWidget {
           isLoading: isMarking,
           onToggle: dinnerOpen
               ? () => ref.read(attendanceNotifierProvider.notifier).markMeal(
-                    date: DateTime.now(),
+                    date: currentDate,
                     lunch: null,
                     dinner: !attendance.dinner,
                     current: attendance,
                   )
               : null,
         ),
+
 
         const SizedBox(height: 24),
 

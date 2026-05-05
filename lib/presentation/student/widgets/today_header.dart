@@ -3,11 +3,13 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/date_utils.dart';
 
 class TodayHeader extends StatelessWidget {
-  const TodayHeader({super.key});
+  final DateTime date;
+  const TodayHeader({super.key, required this.date});
 
   @override
   Widget build(BuildContext context) {
-    final today = DateTime.now();
+    final today = date;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),

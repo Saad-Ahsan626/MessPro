@@ -34,13 +34,16 @@ class AttendanceModel {
   factory AttendanceModel.fromMap(Map<String, dynamic> map, String docId) {
     return AttendanceModel(
       docId: docId,
-      studentId: map['studentId'] ?? '',
-      date: map['date'] ?? '',
-      lunch: map['lunch'] ?? false,
-      dinner: map['dinner'] ?? false,
-      updatedAt: (map['updatedAt'] as Timestamp?)?.toDate(),
+      studentId: map['studentId']?.toString() ?? '',
+      date: map['date']?.toString() ?? '',
+      lunch: map['lunch'] == true,
+      dinner: map['dinner'] == true,
+      updatedAt: map['updatedAt'] is Timestamp 
+          ? (map['updatedAt'] as Timestamp).toDate() 
+          : null,
     );
   }
+
 
   Map<String, dynamic> toMap() {
     return {

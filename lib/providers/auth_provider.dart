@@ -13,6 +13,12 @@ final authStateProvider = StreamProvider<bool>((ref) {
   return repo.authStateChanges.map((user) => user != null);
 });
 
+// Firebase User provider
+final authUserProvider = StreamProvider((ref) {
+  return ref.watch(authRepositoryProvider).authStateChanges;
+});
+
+
 // Current user model provider
 final currentUserProvider = FutureProvider<StudentModel?>((ref) async {
   final repo = ref.watch(authRepositoryProvider);

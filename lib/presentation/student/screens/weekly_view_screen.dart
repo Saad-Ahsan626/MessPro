@@ -16,8 +16,21 @@ class WeeklyViewScreen extends ConsumerWidget {
     final weekAttendance = ref.watch(weekAttendanceProvider);
     final serverTime = ref.watch(serverTimeProvider);
     final markingState = ref.watch(attendanceNotifierProvider);
+    final currentDate = ref.watch(currentDateProvider);
     final isMarking = markingState is AsyncLoading;
-    final today = DateTime.now();
+
+
+    // Listen for marking errors
+    ref.listen<AsyncValue<void>>(attendanceNotifierProvider, (_, next) {
+      if (next is AsyncError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update: ${next.error}'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    });
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -30,28 +43,24 @@ class WeeklyViewScreen extends ConsumerWidget {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-      body: serverTime.when(
+      body: weekAttendance.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.wifi_off, size: 48, color: Colors.grey),
-              const SizedBox(height: 12),
-              const Text('Could not fetch server time'),
-              const SizedBox(height: 8),
-              ElevatedButton(
-                onPressed: () => ref.invalidate(serverTimeProvider),
-                child: const Text('Retry'),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Text(
+              'Error: $e',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.error),
+            ),
           ),
         ),
-        data: (now) => weekAttendance.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) =>
-              const Center(child: Text('Failed to load weekly data')),
-          data: (attendanceMap) => ListView(
+
+        data: (attendanceMap) {
+          // Use server time if available, otherwise fallback to device time
+          final now = serverTime.value ?? currentDate;
+
+          return ListView(
             padding: const EdgeInsets.only(top: 16, bottom: 32),
             children: [
               // Week range header
@@ -113,7 +122,7 @@ class WeeklyViewScreen extends ConsumerWidget {
               ...weekDays.map((date) {
                 final dateKey = MessDateUtils.toDateKey(date);
                 final attendance = attendanceMap[dateKey];
-                final isToday = MessDateUtils.isSameDay(date, today);
+                final isToday = MessDateUtils.isSameDay(date, currentDate);
 
                 return WeeklyDayTile(
                   date: date,
@@ -141,10 +150,11 @@ class WeeklyViewScreen extends ConsumerWidget {
                 );
               }),
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
+
   }
 }
 
