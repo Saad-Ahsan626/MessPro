@@ -3,23 +3,80 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/cutoff_utils.dart';
+import '../../../core/widgets/offline_banner.dart';
+import '../../../core/widgets/sync_badge.dart';
 import '../../../data/models/attendance_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/attendance_provider.dart';
+import '../../../providers/connectivity_provider.dart';
 import '../widgets/today_header.dart';
 import '../widgets/meal_card.dart';
 
-class StudentHomeScreen extends ConsumerWidget {
+class StudentHomeScreen extends ConsumerStatefulWidget {
   const StudentHomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StudentHomeScreen> createState() => _StudentHomeScreenState();
+}
+
+class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Listen for connectivity changes to handle sync-complete notification
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _setupConnectivityListener();
+    });
+  }
+
+  void _setupConnectivityListener() {
+    ref.listenManual(isOnlineProvider, (previous, current) async {
+      // Transition: offline → online
+      if (previous == false && current == true) {
+        // Give Firestore a moment to sync
+        await Future.delayed(const Duration(seconds: 2));
+
+        if (!mounted) return;
+
+        // Clear pending sync flags
+        await ref
+            .read(attendanceNotifierProvider.notifier)
+            .onSyncComplete();
+
+        if (!mounted) return;
+
+        // Show sync complete snackbar
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Row(
+              children: [
+                Icon(Icons.cloud_done, color: Colors.white, size: 18),
+                SizedBox(width: 10),
+                Text('Back online — all changes synced successfully'),
+              ],
+            ),
+            backgroundColor: AppColors.primary,
+            duration: const Duration(seconds: 3),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final todayAttendance = ref.watch(todayAttendanceProvider);
     final serverTime = ref.watch(serverTimeProvider);
     final markingState = ref.watch(attendanceNotifierProvider);
+    final pendingSync = ref.watch(todayPendingSyncProvider);
+    final isOnline = ref.watch(isOnlineProvider);
     final currentDate = ref.watch(currentDateProvider);
     final isMarking = markingState is AsyncLoading;
-
+    final isPending = pendingSync.asData?.value ?? false;
 
     // Listen for marking errors
     ref.listen<AsyncValue<void>>(attendanceNotifierProvider, (_, next) {
@@ -33,6 +90,7 @@ class StudentHomeScreen extends ConsumerWidget {
       }
     });
 
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -44,6 +102,17 @@ class StudentHomeScreen extends ConsumerWidget {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
         ),
         actions: [
+          // Connectivity icon in AppBar
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Icon(
+              isOnline ? Icons.wifi : Icons.wifi_off,
+              size: 18,
+              color: isOnline
+                  ? Colors.white70
+                  : Colors.red.shade200,
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.calendar_month_outlined),
             tooltip: 'Weekly View',
@@ -59,7 +128,12 @@ class StudentHomeScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
+          // Offline banner — shows only when offline
+          const OfflineBanner(),
+
           TodayHeader(date: currentDate),
+
+
           Expanded(
             child: todayAttendance.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -73,7 +147,6 @@ class StudentHomeScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-
               data: (attendance) {
                 // Determine if marking is open (default to open if server time is loading)
                 final now = serverTime.value ?? currentDate;
@@ -96,14 +169,15 @@ class StudentHomeScreen extends ConsumerWidget {
                   lunchOpen: lunchOpen,
                   dinnerOpen: dinnerOpen,
                   isMarking: isMarking,
+                  isPending: isPending,
                 );
               },
             ),
           ),
+
         ],
       ),
     );
-
   }
 
   Widget _buildContent({
@@ -114,13 +188,13 @@ class StudentHomeScreen extends ConsumerWidget {
     required bool lunchOpen,
     required bool dinnerOpen,
     required bool isMarking,
+    required bool isPending,
   }) {
 
     return ListView(
       padding: const EdgeInsets.only(top: 20, bottom: 32),
       children: [
-        // Status summary
-        Padding(
+        const Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
             'Mark your meals for today',
@@ -133,39 +207,49 @@ class StudentHomeScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
 
-        // Lunch card
-        MealCard(
-          mealType: MealType.lunch,
-          isMarked: attendance.lunch,
-          isOpen: lunchOpen,
-          isLoading: isMarking,
-          onToggle: lunchOpen
-              ? () => ref.read(attendanceNotifierProvider.notifier).markMeal(
-                    date: currentDate,
-                    lunch: !attendance.lunch,
-                    dinner: null,
-                    current: attendance,
-                  )
-              : null,
+        // Lunch card with sync badge
+        SyncBadge(
+          isPending: isPending,
+          child: MealCard(
+            mealType: MealType.lunch,
+            isMarked: attendance.lunch,
+            isOpen: lunchOpen,
+            isLoading: isMarking,
+            onToggle: lunchOpen
+                ? () => ref
+                    .read(attendanceNotifierProvider.notifier)
+                    .markMeal(
+                      date: currentDate,
+                      lunch: !attendance.lunch,
+                      dinner: null,
+                      current: attendance,
+                    )
+                : null,
+          ),
+
         ),
 
+        // Dinner card with sync badge
+        SyncBadge(
+          isPending: isPending,
+          child: MealCard(
+            mealType: MealType.dinner,
+            isMarked: attendance.dinner,
+            isOpen: dinnerOpen,
+            isLoading: isMarking,
+            onToggle: dinnerOpen
+                ? () => ref
+                    .read(attendanceNotifierProvider.notifier)
+                    .markMeal(
+                      date: currentDate,
+                      lunch: null,
+                      dinner: !attendance.dinner,
+                      current: attendance,
+                    )
+                : null,
+          ),
 
-        // Dinner card
-        MealCard(
-          mealType: MealType.dinner,
-          isMarked: attendance.dinner,
-          isOpen: dinnerOpen,
-          isLoading: isMarking,
-          onToggle: dinnerOpen
-              ? () => ref.read(attendanceNotifierProvider.notifier).markMeal(
-                    date: currentDate,
-                    lunch: null,
-                    dinner: !attendance.dinner,
-                    current: attendance,
-                  )
-              : null,
         ),
-
 
         const SizedBox(height: 24),
 

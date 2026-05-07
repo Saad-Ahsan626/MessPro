@@ -6,6 +6,7 @@ import '../../../core/utils/cutoff_utils.dart';
 import '../../../data/models/attendance_model.dart';
 import '../../../providers/attendance_provider.dart';
 import '../widgets/weekly_day_tile.dart';
+import '../../../core/widgets/offline_banner.dart';
 
 class WeeklyViewScreen extends ConsumerWidget {
   const WeeklyViewScreen({super.key});
@@ -18,7 +19,6 @@ class WeeklyViewScreen extends ConsumerWidget {
     final markingState = ref.watch(attendanceNotifierProvider);
     final currentDate = ref.watch(currentDateProvider);
     final isMarking = markingState is AsyncLoading;
-
 
     // Listen for marking errors
     ref.listen<AsyncValue<void>>(attendanceNotifierProvider, (_, next) {
@@ -55,7 +55,6 @@ class WeeklyViewScreen extends ConsumerWidget {
             ),
           ),
         ),
-
         data: (attendanceMap) {
           // Use server time if available, otherwise fallback to device time
           final now = serverTime.value ?? currentDate;
@@ -154,6 +153,7 @@ class WeeklyViewScreen extends ConsumerWidget {
         },
       ),
     );
+
 
   }
 }
