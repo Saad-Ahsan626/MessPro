@@ -1,16 +1,13 @@
 class AppStrings {
   AppStrings._();
 
-
   static const String appName = 'MessPro';
   static const String tagline = 'UET Hostel Mess Management';
   static const String loginTitle = 'Welcome to MessPro';
-  static const String loginSubtitle = 'Sign in with your UET student email';
-  static const String emailHint = 'yourname@student.uet.edu.pk';
+  static const String loginSubtitle = 'Sign in with your registered email';
+  static const String emailHint = 'Enter your email address';
   static const String passwordHint = 'Enter your password';
   static const String loginButton = 'Sign In';
-  static const String invalidDomain =
-      'Only @student.uet.edu.pk emails are allowed';
   static const String notWhitelisted =
       'Your account is not registered. Contact your hostel admin.';
   static const String lunch = 'Lunch';

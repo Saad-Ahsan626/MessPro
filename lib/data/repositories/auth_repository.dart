@@ -12,7 +12,7 @@ class AuthRepository {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  static const String _allowedDomain = '@student.uet.edu.pk';
+  static const String _studentDomain = '@student.uet.edu.pk';
 
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
@@ -22,13 +22,11 @@ class AuthRepository {
     required String email,
     required String password,
   }) async {
-    // Step 1: Domain validation — client side first
-    if (!email.trim().endsWith(_allowedDomain)) {
-      throw AuthException('Only @student.uet.edu.pk emails are allowed.');
-    }
+    // Step 1 — Basic email format is validated in UI layer (validators.dart)
+    // No domain check here yet — we check role first
 
-    // Step 2: Firebase Auth sign in
     try {
+      // Step 2 — Firebase Auth sign in
       final credential = await _auth.signInWithEmailAndPassword(
         email: email.trim(),
         password: password.trim(),
@@ -36,7 +34,7 @@ class AuthRepository {
 
       final uid = credential.user!.uid;
 
-      // Step 3: Whitelist check in Firestore
+      // Step 3 — Whitelist check in Firestore
       final userDoc = await _firestore.collection('users').doc(uid).get();
 
       if (!userDoc.exists) {
@@ -47,8 +45,19 @@ class AuthRepository {
       }
 
       final data = userDoc.data()!;
+      final role = data['role'] as String? ?? 'unknown';
 
-      // Step 4: Active check
+      // Step 4 — Domain validation based on role
+      // Students MUST use @student.uet.edu.pk
+      // Managers can use any email
+      if (role == 'student' && !email.trim().endsWith(_studentDomain)) {
+        await _auth.signOut();
+        throw AuthException(
+          'Students must sign in with their @student.uet.edu.pk email.',
+        );
+      }
+
+      // Step 5 — Active status check
       if (data['isActive'] == false) {
         await _auth.signOut();
         throw AuthException(
@@ -59,6 +68,10 @@ class AuthRepository {
       return StudentModel.fromMap(data, uid);
     } on FirebaseAuthException catch (e) {
       throw AuthException(_mapFirebaseError(e.code));
+    } on AuthException {
+      rethrow;
+    } catch (e) {
+      throw AuthException('An unexpected error occurred. Please try again.');
     }
   }
 

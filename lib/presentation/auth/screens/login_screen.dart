@@ -178,7 +178,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 24),
                 const Center(
                   child: Text(
-                    'Only UET students with @student.uet.edu.pk\nemails can access this app.',
+                    'Access is restricted to registered users only.\nContact your hostel admin if you need access.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,

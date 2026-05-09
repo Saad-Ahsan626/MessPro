@@ -1,15 +1,13 @@
-
 class Validators {
   Validators._();
-
-  static const String _allowedDomain = '@student.uet.edu.pk';
 
   static String? validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Email is required';
     }
-    if (!value.trim().endsWith(_allowedDomain)) {
-      return 'Only @student.uet.edu.pk emails are allowed';
+    final emailRegex = RegExp(r'^[\w\-\.]+@([\w\-]+\.)+[\w\-]{2,4}$');
+    if (!emailRegex.hasMatch(value.trim())) {
+      return 'Enter a valid email address';
     }
     return null;
   }
