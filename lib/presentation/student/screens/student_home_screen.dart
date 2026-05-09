@@ -11,6 +11,8 @@ import '../../../providers/attendance_provider.dart';
 import '../../../providers/connectivity_provider.dart';
 import '../widgets/today_header.dart';
 import '../widgets/meal_card.dart';
+import '../../../core/services/local_notification_service.dart';
+import '../../../providers/notification_provider.dart';
 
 class StudentHomeScreen extends ConsumerStatefulWidget {
   const StudentHomeScreen({super.key});
@@ -23,9 +25,18 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
   @override
   void initState() {
     super.initState();
-    // Listen for connectivity changes to handle sync-complete notification
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       _setupConnectivityListener();
+
+      // Request notification permission + schedule reminder
+      await ref.read(notificationNotifierProvider.notifier).setupForStudent();
+
+      // Handle notification tap when app was terminated
+      final payload =
+          await LocalNotificationService.getInitialNotificationPayload();
+      if (payload == NotificationPayloads.weeklyScreen && mounted) {
+        context.push('/student/weekly');
+      }
     });
   }
 
@@ -39,9 +50,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
         if (!mounted) return;
 
         // Clear pending sync flags
-        await ref
-            .read(attendanceNotifierProvider.notifier)
-            .onSyncComplete();
+        await ref.read(attendanceNotifierProvider.notifier).onSyncComplete();
 
         if (!mounted) return;
 
@@ -90,7 +99,6 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
       }
     });
 
-
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -108,9 +116,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
             child: Icon(
               isOnline ? Icons.wifi : Icons.wifi_off,
               size: 18,
-              color: isOnline
-                  ? Colors.white70
-                  : Colors.red.shade200,
+              color: isOnline ? Colors.white70 : Colors.red.shade200,
             ),
           ),
           IconButton(
@@ -121,8 +127,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Logout',
-            onPressed: () async =>
-                ref.read(loginProvider.notifier).signOut(),
+            onPressed: () async => ref.read(loginProvider.notifier).signOut(),
           ),
         ],
       ),
@@ -132,7 +137,6 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
           const OfflineBanner(),
 
           TodayHeader(date: currentDate),
-
 
           Expanded(
             child: todayAttendance.when(
@@ -174,7 +178,6 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
               },
             ),
           ),
-
         ],
       ),
     );
@@ -190,7 +193,6 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
     required bool isMarking,
     required bool isPending,
   }) {
-
     return ListView(
       padding: const EdgeInsets.only(top: 20, bottom: 32),
       children: [
@@ -217,16 +219,15 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
             isLoading: isMarking,
             onToggle: lunchOpen
                 ? () => ref
-                    .read(attendanceNotifierProvider.notifier)
-                    .markMeal(
-                      date: currentDate,
-                      lunch: !attendance.lunch,
-                      dinner: null,
-                      current: attendance,
-                    )
+                      .read(attendanceNotifierProvider.notifier)
+                      .markMeal(
+                        date: currentDate,
+                        lunch: !attendance.lunch,
+                        dinner: null,
+                        current: attendance,
+                      )
                 : null,
           ),
-
         ),
 
         // Dinner card with sync badge
@@ -239,16 +240,15 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
             isLoading: isMarking,
             onToggle: dinnerOpen
                 ? () => ref
-                    .read(attendanceNotifierProvider.notifier)
-                    .markMeal(
-                      date: currentDate,
-                      lunch: null,
-                      dinner: !attendance.dinner,
-                      current: attendance,
-                    )
+                      .read(attendanceNotifierProvider.notifier)
+                      .markMeal(
+                        date: currentDate,
+                        lunch: null,
+                        dinner: !attendance.dinner,
+                        current: attendance,
+                      )
                 : null,
           ),
-
         ),
 
         const SizedBox(height: 24),
@@ -273,6 +273,36 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
 
         const SizedBox(height: 16),
 
+        // ── TEMPORARY TEST BUTTON — Remove before production ──
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: OutlinedButton.icon(
+            onPressed: () async {
+              await LocalNotificationService.showTestNotification();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Test notification sent — check your notification bar',
+                    ),
+                    backgroundColor: Colors.orange,
+                  ),
+                );
+              }
+            },
+            icon: const Icon(Icons.notifications_active_outlined),
+            label: const Text('[Test] Send Notification Now'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.orange,
+              side: const BorderSide(color: Colors.orange),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ),
+
         // Info note
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -286,8 +316,11 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline,
-                    size: 16, color: Colors.amber.shade700),
+                Icon(
+                  Icons.info_outline,
+                  size: 16,
+                  color: Colors.amber.shade700,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

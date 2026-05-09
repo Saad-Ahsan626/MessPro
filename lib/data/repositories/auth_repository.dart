@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/student_model.dart';
 import '../models/user_role.dart';
+import '../../core/services/local_notification_service.dart';
 
 class AuthException implements Exception {
   final String message;
@@ -65,6 +66,10 @@ class AuthRepository {
         );
       }
 
+      if (role == 'student') {
+        await LocalNotificationService.scheduleWeeklyReminder();
+      }
+
       return StudentModel.fromMap(data, uid);
     } on FirebaseAuthException catch (e) {
       throw AuthException(_mapFirebaseError(e.code));
@@ -76,6 +81,8 @@ class AuthRepository {
   }
 
   Future<void> signOut() async {
+    // Cancel notifications when user logs out
+    await LocalNotificationService.cancelWeeklyReminder();
     await _auth.signOut();
   }
 
