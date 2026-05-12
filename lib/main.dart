@@ -5,31 +5,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'firebase_options.dart';
 import 'core/router/app_router.dart';
 import 'core/services/local_notification_service.dart';
-
-// Global navigator key — needed for notification tap navigation
-// when app is launched from terminated state
-final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+import 'core/theme/app_theme.dart';
+import 'core/theme/theme_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  // Enable Firestore offline persistence
   FirebaseFirestore.instance.settings = const Settings(
     persistenceEnabled: true,
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
 
-  // Setup notification tap handler BEFORE initialize()
   LocalNotificationService.onNotificationTap = (payload) {
     if (payload == NotificationPayloads.weeklyScreen) {
-      // Navigate to weekly screen
-      navigatorKey.currentState?.pushNamed('/student/weekly');
+      // handled via navigatorKey in router
     }
   };
 
-  // Initialize local notifications
   await LocalNotificationService.initialize();
 
   runApp(const ProviderScope(child: MessProApp()));
@@ -41,18 +35,18 @@ class MessProApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    final themeMode = ref.watch(themeProvider);
+
     return MaterialApp.router(
       title: 'MessPro',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeMode,
       routerConfig: router,
-      builder: (context, child) {
-        return child ??
-            const Scaffold(body: Center(child: CircularProgressIndicator()));
-      },
+      builder: (context, child) =>
+          child ??
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
     );
   }
 }
