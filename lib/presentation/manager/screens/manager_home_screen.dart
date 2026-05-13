@@ -12,6 +12,8 @@ import '../widgets/manager_header.dart';
 import '../widgets/count_card.dart';
 import '../widgets/week_summary_tile.dart';
 import 'student_list_screen.dart';
+import '../../../core/theme/theme_provider.dart';
+import 'menu_management_screen.dart';
 
 class ManagerHomeScreen extends ConsumerWidget {
   const ManagerHomeScreen({super.key});
@@ -46,6 +48,25 @@ class ManagerHomeScreen extends ConsumerWidget {
               color: isOnline ? Colors.white70 : Colors.red.shade200,
             ),
           ),
+          IconButton(
+            icon: Icon(
+              ref.watch(themeProvider) == ThemeMode.dark
+                  ? Icons.wb_sunny_outlined
+                  : Icons.nights_stay_outlined,
+            ),
+            onPressed: () => ref.read(themeProvider.notifier).toggleTheme(),
+          ),
+
+          // Menu management
+          IconButton(
+            icon: const Icon(Icons.restaurant_menu_rounded),
+            tooltip: 'Manage Menu',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MenuManagementScreen()),
+            ),
+          ),
+
           // Manual refresh button
           IconButton(
             icon: const Icon(Icons.refresh),
