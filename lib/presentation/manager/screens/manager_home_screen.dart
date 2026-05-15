@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/cutoff_utils.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/widgets/offline_banner.dart';
 import '../../../data/models/meal_count_model.dart';
 import '../../../providers/auth_provider.dart';
-import '../../../providers/manager_provider.dart';
 import '../../../providers/connectivity_provider.dart';
-import '../widgets/manager_header.dart';
+import '../../../providers/manager_provider.dart';
 import '../widgets/count_card.dart';
+import '../widgets/manager_header.dart';
 import '../widgets/week_summary_tile.dart';
 import 'student_list_screen.dart';
-import '../../../core/theme/theme_provider.dart';
 import 'menu_management_screen.dart';
 
 class ManagerHomeScreen extends ConsumerWidget {
@@ -20,73 +20,28 @@ class ManagerHomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Start auto-refresh timer
+    // Start auto-refresh
     ref.watch(autoRefreshProvider);
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final todayCount = ref.watch(todayMealCountProvider);
     final weekSummary = ref.watch(weekSummaryProvider);
     final isOnline = ref.watch(isOnlineProvider);
+    final themeMode = ref.watch(themeProvider);
     final today = DateTime.now();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: const Text(
-          'MessPro',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-        ),
-        actions: [
-          // Online/offline indicator
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: Icon(
-              isOnline ? Icons.wifi : Icons.wifi_off,
-              size: 18,
-              color: isOnline ? Colors.white70 : Colors.red.shade200,
-            ),
-          ),
-          IconButton(
-            icon: Icon(
-              ref.watch(themeProvider) == ThemeMode.dark
-                  ? Icons.wb_sunny_outlined
-                  : Icons.nights_stay_outlined,
-            ),
-            onPressed: () => ref.read(themeProvider.notifier).toggleTheme(),
-          ),
-
-          // Menu management
-          IconButton(
-            icon: const Icon(Icons.restaurant_menu_rounded),
-            tooltip: 'Manage Menu',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const MenuManagementScreen()),
-            ),
-          ),
-
-          // Manual refresh button
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh now',
-            onPressed: () {
-              ref.invalidate(todayMealCountProvider);
-              ref.invalidate(weekSummaryProvider);
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
-            onPressed: () async => ref.read(loginProvider.notifier).signOut(),
-          ),
-        ],
-      ),
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       body: Column(
         children: [
           const OfflineBanner(),
-          const ManagerHeader(),
+
+          // Custom AppBar
+          _buildAppBar(context, ref, isDark, isOnline, themeMode),
+
+          // Body
           Expanded(
             child: RefreshIndicator(
               onRefresh: () async {
@@ -95,15 +50,22 @@ class ManagerHomeScreen extends ConsumerWidget {
                 await Future.delayed(const Duration(milliseconds: 500));
               },
               child: ListView(
-                padding: const EdgeInsets.only(top: 20, bottom: 32),
+                padding: const EdgeInsets.only(bottom: 32),
                 children: [
-                  // ── TODAY'S COUNTS ──
-                  _SectionLabel(label: "Today's Meal Counts"),
-                  const SizedBox(height: 8),
+                  // Header card
+                  const ManagerHeader(),
 
+                  const SizedBox(height: 20),
+
+                  // Section label — Today
+                  _SectionLabel(label: "TODAY'S COUNTS", isDark: isDark),
+
+                  const SizedBox(height: 12),
+
+                  // Count cards
                   todayCount.when(
-                    loading: () => const _LoadingCards(),
-                    error: (e, _) => _ErrorWidget(
+                    loading: () => const _LoadingState(),
+                    error: (e, _) => _ErrorState(
                       onRetry: () => ref.invalidate(todayMealCountProvider),
                     ),
                     data: (counts) => Column(
@@ -136,18 +98,15 @@ class ManagerHomeScreen extends ConsumerWidget {
 
                   const SizedBox(height: 24),
 
-                  // ── WEEK SUMMARY ──
-                  _SectionLabel(label: 'This Week — Summary'),
-                  const SizedBox(height: 8),
+                  // Section label — Week
+                  _SectionLabel(label: 'THIS WEEK — SUMMARY', isDark: isDark),
 
+                  const SizedBox(height: 12),
+
+                  // Week summary
                   weekSummary.when(
-                    loading: () => const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(20),
-                        child: CircularProgressIndicator(),
-                      ),
-                    ),
-                    error: (e, _) => _ErrorWidget(
+                    loading: () => const _LoadingState(),
+                    error: (e, _) => _ErrorState(
                       onRetry: () => ref.invalidate(weekSummaryProvider),
                     ),
                     data: (summaries) => Column(
@@ -172,16 +131,154 @@ class ManagerHomeScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
 
                   // Pull to refresh hint
-                  const Center(
+                  Center(
                     child: Text(
                       'Pull down to refresh · Auto-refreshes every 5s',
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.textSecondary,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
                       ),
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAppBar(
+    BuildContext context,
+    WidgetRef ref,
+    bool isDark,
+    bool isOnline,
+    ThemeMode themeMode,
+  ) {
+    return Container(
+      padding: EdgeInsets.only(
+        top: MediaQuery.of(context).padding.top + 8,
+        left: 20,
+        right: 20,
+        bottom: 12,
+      ),
+      color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+      child: Row(
+        children: [
+          // Logo
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.restaurant_menu_rounded,
+              size: 20,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(width: 10),
+
+          // App name
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: 'MessPro',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary,
+                  ),
+                ),
+                const TextSpan(
+                  text: '.',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const Spacer(),
+
+          // Theme toggle
+          IconButton(
+            onPressed: () => ref.read(themeProvider.notifier).toggleTheme(),
+            icon: Icon(
+              themeMode == ThemeMode.dark
+                  ? Icons.wb_sunny_outlined
+                  : Icons.nights_stay_outlined,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.lightTextSecondary,
+              size: 22,
+            ),
+          ),
+
+          // Connectivity
+          Icon(
+            isOnline ? Icons.wifi : Icons.wifi_off,
+            size: 18,
+            color: isOnline ? AppColors.darkTextSecondary : AppColors.error,
+          ),
+
+          const SizedBox(width: 4),
+
+          // Menu management button
+          IconButton(
+            icon: Icon(
+              Icons.restaurant_menu_rounded,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.lightTextSecondary,
+              size: 22,
+            ),
+            tooltip: 'Manage Menu',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MenuManagementScreen()),
+            ),
+          ),
+
+          // Manual refresh
+          IconButton(
+            icon: Icon(
+              Icons.refresh_rounded,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.lightTextSecondary,
+              size: 22,
+            ),
+            onPressed: () {
+              ref.invalidate(todayMealCountProvider);
+              ref.invalidate(weekSummaryProvider);
+            },
+          ),
+
+          // Avatar / logout
+          GestureDetector(
+            onTap: () => ref.read(loginProvider.notifier).signOut(),
+            child: const CircleAvatar(
+              radius: 18,
+              backgroundColor: AppColors.primary,
+              child: Text(
+                'M',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
               ),
             ),
           ),
@@ -214,8 +311,9 @@ class ManagerHomeScreen extends ConsumerWidget {
 
 class _SectionLabel extends StatelessWidget {
   final String label;
+  final bool isDark;
 
-  const _SectionLabel({required this.label});
+  const _SectionLabel({required this.label, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
@@ -223,51 +321,60 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Text(
         label,
-        style: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-          color: AppColors.textPrimary,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.2,
+          color: isDark
+              ? AppColors.darkTextSecondary
+              : AppColors.lightTextSecondary,
         ),
       ),
     );
   }
 }
 
-class _LoadingCards extends StatelessWidget {
-  const _LoadingCards();
+class _LoadingState extends StatelessWidget {
+  const _LoadingState();
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
-      children: [
-        SizedBox(height: 20),
-        CircularProgressIndicator(),
-        SizedBox(height: 12),
-        Text(
-          'Fetching meal counts...',
-          style: TextStyle(color: AppColors.textSecondary),
-        ),
-        SizedBox(height: 20),
-      ],
+    return const Padding(
+      padding: EdgeInsets.all(32),
+      child: Center(child: CircularProgressIndicator()),
     );
   }
 }
 
-class _ErrorWidget extends StatelessWidget {
+class _ErrorState extends StatelessWidget {
   final VoidCallback onRetry;
 
-  const _ErrorWidget({required this.onRetry});
+  const _ErrorState({required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          const Icon(Icons.error_outline, size: 40, color: Colors.grey),
+          Icon(
+            Icons.error_outline_rounded,
+            size: 40,
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.lightTextSecondary,
+          ),
           const SizedBox(height: 8),
-          const Text('Failed to load data'),
-          const SizedBox(height: 8),
+          Text(
+            'Failed to load data',
+            style: TextStyle(
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.lightTextSecondary,
+            ),
+          ),
+          const SizedBox(height: 12),
           ElevatedButton(onPressed: onRetry, child: const Text('Retry')),
         ],
       ),
