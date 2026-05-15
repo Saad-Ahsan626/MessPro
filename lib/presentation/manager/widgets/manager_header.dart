@@ -11,7 +11,7 @@ class ManagerHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final lastRefresh = ref.watch(lastRefreshTimeProvider);
-    ref.watch(autoRefreshProvider);
+
     final today = DateTime.now();
 
     final h = lastRefresh.hour.toString().padLeft(2, '0');
@@ -33,15 +33,11 @@ class ManagerHeader extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Portal label
-           const Row(
+          const Row(
             children: [
-               Icon(
-                Icons.dashboard_rounded,
-                size: 14,
-                color: AppColors.primary,
-              ),
-               SizedBox(width: 6),
-               Text(
+              Icon(Icons.dashboard_rounded, size: 14, color: AppColors.primary),
+              SizedBox(width: 6),
+              Text(
                 'MANAGER PORTAL',
                 style: TextStyle(
                   fontSize: 11,
@@ -143,28 +139,35 @@ class ManagerHeader extends ConsumerWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: isDark
+                      ? AppColors.darkSurface
+                      : AppColors.lightBackground,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                  border: Border.all(
+                    color: isDark
+                        ? AppColors.darkBorder
+                        : AppColors.lightBorder,
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const SizedBox(
-                      width: 10,
-                      height: 10,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 1.5,
-                        color: AppColors.primary,
-                      ),
+                    Icon(
+                      Icons.update_rounded,
+                      size: 12,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       '$h:$m:$s',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.primary,
                         fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
                       ),
                     ),
                   ],

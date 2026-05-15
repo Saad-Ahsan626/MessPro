@@ -21,7 +21,6 @@ class ManagerHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Start auto-refresh
-    ref.watch(autoRefreshProvider);
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final todayCount = ref.watch(todayMealCountProvider);
@@ -47,6 +46,8 @@ class ManagerHomeScreen extends ConsumerWidget {
               onRefresh: () async {
                 ref.invalidate(todayMealCountProvider);
                 ref.invalidate(weekSummaryProvider);
+                ref.read(lastRefreshTimeProvider.notifier).state =
+                    DateTime.now();
                 await Future.delayed(const Duration(milliseconds: 500));
               },
               child: ListView(
@@ -263,6 +264,7 @@ class ManagerHomeScreen extends ConsumerWidget {
             onPressed: () {
               ref.invalidate(todayMealCountProvider);
               ref.invalidate(weekSummaryProvider);
+              ref.read(lastRefreshTimeProvider.notifier).state = DateTime.now();
             },
           ),
 
