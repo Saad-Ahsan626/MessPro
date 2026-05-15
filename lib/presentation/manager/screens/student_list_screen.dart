@@ -17,6 +17,7 @@ class StudentListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isLunch = mealType == MealType.lunch;
     final mealColor = isLunch ? AppColors.lunchColor : AppColors.dinnerColor;
     final mealLabel = isLunch ? 'Lunch' : 'Dinner';
@@ -25,30 +26,60 @@ class StudentListScreen extends StatelessWidget {
         : Icons.nights_stay_rounded;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: isDark
+            ? AppColors.darkSurface
+            : AppColors.lightSurface,
+        foregroundColor: isDark
+            ? AppColors.darkTextPrimary
+            : AppColors.lightTextPrimary,
         elevation: 0,
-        title: Text(
-          '$mealLabel — $date',
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+        title: RichText(
+          text: TextSpan(
+            children: [
+              TextSpan(
+                text: '$mealLabel — ',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary,
+                ),
+              ),
+              TextSpan(
+                text: date,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
       body: Column(
         children: [
-          // Summary header
+          // Summary card
           Container(
-            width: double.infinity,
+            margin: const EdgeInsets.all(20),
             padding: const EdgeInsets.all(20),
-            color: mealColor.withOpacity(0.08),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.darkCard : AppColors.lightSurface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: mealColor.withOpacity(0.3), width: 1.5),
+            ),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: mealColor.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(12),
+                    color: mealColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(mealIcon, color: mealColor, size: 28),
                 ),
@@ -57,18 +88,21 @@ class StudentListScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${students.length} students',
+                      '${students.length}',
                       style: TextStyle(
-                        fontSize: 26,
+                        fontSize: 32,
                         fontWeight: FontWeight.bold,
                         color: mealColor,
+                        height: 1,
                       ),
                     ),
                     Text(
-                      'eating $mealLabel today',
+                      'students eating $mealLabel today',
                       style: TextStyle(
                         fontSize: 13,
-                        color: mealColor.withOpacity(0.8),
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
                       ),
                     ),
                   ],
@@ -85,72 +119,118 @@ class StudentListScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          Icons.no_meals,
-                          size: 48,
-                          color: Colors.grey.shade400,
+                          Icons.no_meals_rounded,
+                          size: 56,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
                         Text(
                           'No students marked for $mealLabel',
                           style: TextStyle(
                             fontSize: 15,
-                            color: Colors.grey.shade500,
+                            fontWeight: FontWeight.w500,
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.lightTextSecondary,
                           ),
                         ),
                       ],
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                     itemCount: students.length,
-                    separatorBuilder: (_, __) =>
-                        const Divider(height: 1, indent: 60),
+                    separatorBuilder: (_, __) => Divider(
+                      height: 1,
+                      color: isDark
+                          ? AppColors.darkBorder
+                          : AppColors.lightBorder,
+                    ),
                     itemBuilder: (context, index) {
                       final student = students[index];
-                      return ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: mealColor.withOpacity(0.12),
-                          child: Text(
-                            student.name.isNotEmpty
-                                ? student.name[0].toUpperCase()
-                                : '?',
-                            style: TextStyle(
-                              color: mealColor,
-                              fontWeight: FontWeight.bold,
+                      return Container(
+                        color: isDark
+                            ? AppColors.darkCard
+                            : AppColors.lightSurface,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 4,
+                        ),
+                        child: Row(
+                          children: [
+                            // Avatar
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: mealColor.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  student.name.isNotEmpty
+                                      ? student.name[0].toUpperCase()
+                                      : '?',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: mealColor,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        title: Text(
-                          student.name,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                          ),
-                        ),
-                        subtitle: Text(
-                          student.rollNumber,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        trailing: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: mealColor.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            '${index + 1}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: mealColor,
+                            const SizedBox(width: 14),
+
+                            // Name + roll
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    student.name,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark
+                                          ? AppColors.darkTextPrimary
+                                          : AppColors.lightTextPrimary,
+                                    ),
+                                  ),
+                                  Text(
+                                    student.rollNumber,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: isDark
+                                          ? AppColors.darkTextSecondary
+                                          : AppColors.lightTextSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
+
+                            // Index badge
+                            Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: mealColor.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  '${index + 1}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: mealColor,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       );
                     },
