@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'firebase_options.dart';
 import 'core/router/app_router.dart';
 import 'core/services/local_notification_service.dart';
@@ -20,7 +21,7 @@ void main() async {
 
   LocalNotificationService.onNotificationTap = (payload) {
     if (payload == NotificationPayloads.weeklyScreen) {
-      // handled via navigatorKey in router
+      rootNavigatorKey.currentState?.context.push('/student/weekly');
     }
   };
 

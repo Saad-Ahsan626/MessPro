@@ -29,7 +29,7 @@ class WeekSummaryTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isToday
-              ? AppColors.primary.withOpacity(0.5)
+              ? AppColors.primary.withValues(alpha: 0.5)
               : isDark
               ? AppColors.darkBorder
               : AppColors.lightBorder,
@@ -150,14 +150,14 @@ class _CountChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
       decoration: BoxDecoration(
         color: count > 0
-            ? color.withOpacity(0.1)
+            ? color.withValues(alpha: 0.1)
             : isDark
             ? AppColors.darkSurface
             : AppColors.lightBackground,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: count > 0
-              ? color.withOpacity(0.3)
+              ? color.withValues(alpha: 0.3)
               : isDark
               ? AppColors.darkBorder
               : AppColors.lightBorder,

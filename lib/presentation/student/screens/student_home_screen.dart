@@ -114,7 +114,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.15),
+              color: AppColors.primary.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
@@ -264,8 +264,6 @@ class _MealSelectionTab extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final userAsync = ref.watch(currentUserProvider);
     final serverTime = ref.watch(serverTimeProvider);
-    final todayAttendance = ref.watch(todayAttendanceProvider);
-    final todayMenu = ref.watch(todayMenuProvider);
     final weekAttendance = ref.watch(weekAttendanceProvider);
     final weekMenu = ref.watch(weekMenuProvider);
     final markingState = ref.watch(attendanceNotifierProvider);
@@ -503,7 +501,7 @@ class _DayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isPast = MessDateUtils.isPastDay(date, serverTime);
+    // final isPast = MessDateUtils.isPastDay(date, serverTime);
     final lunchOpen = CutoffUtils.isMarkingOpen(
       serverTime: serverTime,
       date: date,
@@ -528,7 +526,7 @@ class _DayCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isToday
-              ? AppColors.primary.withOpacity(0.5)
+              ? AppColors.primary.withValues(alpha: 0.5)
               : isDark
               ? AppColors.darkBorder
               : AppColors.lightBorder,
@@ -623,9 +621,9 @@ class _DayCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.orange.withOpacity(0.15),
+                      color: Colors.orange.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                      border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
@@ -740,15 +738,15 @@ class _MealToggle extends StatelessWidget {
           color: !isOpen
               ? (isDark ? AppColors.darkSurface : AppColors.lightBackground)
               : isMarked
-              ? color.withOpacity(0.15)
-              : (isDark ? AppColors.darkSurface : AppColors.lightBackground),
+                  ? color.withValues(alpha: 0.15)
+                  : (isDark ? AppColors.darkSurface : AppColors.lightBackground),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: !isOpen
                 ? (isDark ? AppColors.darkBorder : AppColors.lightBorder)
                 : isMarked
-                ? color.withOpacity(0.4)
-                : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+                    ? color.withValues(alpha: 0.4)
+                    : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
           ),
         ),
         child: Row(

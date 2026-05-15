@@ -49,7 +49,7 @@ class CountCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: mealColor.withOpacity(0.12),
+                    color: mealColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(mealIcon, color: mealColor, size: 22),
@@ -101,7 +101,7 @@ class CountCard extends StatelessWidget {
                       'students',
                       style: TextStyle(
                         fontSize: 11,
-                        color: mealColor.withOpacity(0.7),
+                        color: mealColor.withValues(alpha: 0.7),
                       ),
                     ),
                   ],
@@ -170,7 +170,7 @@ class CountCard extends StatelessWidget {
                                     width: 28,
                                     height: 28,
                                     decoration: BoxDecoration(
-                                      color: mealColor.withOpacity(0.12),
+                                      color: mealColor.withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Center(

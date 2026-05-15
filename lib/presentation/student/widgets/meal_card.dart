@@ -29,11 +29,11 @@ class MealCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -47,7 +47,7 @@ class MealCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: mealColor.withOpacity(0.1),
+                color: mealColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(mealIcon, color: mealColor, size: 28),
@@ -61,32 +61,32 @@ class MealCard extends StatelessWidget {
                 children: [
                   Text(
                     mealLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: Theme.of(context).textTheme.bodyLarge?.color,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     mealTime,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).textTheme.bodyMedium?.color,
                     ),
                   ),
                   if (!isOpen) ...[
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.lock_outline,
-                            size: 12, color: AppColors.textSecondary),
+                        Icon(Icons.lock_outline,
+                            size: 12, color: Theme.of(context).textTheme.bodyMedium?.color),
                         const SizedBox(width: 4),
                         Text(
                           CutoffUtils.cutoffLabel(mealType),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.textSecondary,
+                            color: Theme.of(context).textTheme.bodyMedium?.color,
                           ),
                         ),
                       ],
@@ -110,8 +110,8 @@ class MealCard extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: isMarked
-                      ? AppColors.presentColor.withOpacity(0.1)
-                      : AppColors.absentColor,
+                      ? AppColors.presentColor.withValues(alpha: 0.1)
+                      : AppColors.absentColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -121,7 +121,7 @@ class MealCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     color: isMarked
                         ? AppColors.presentColor
-                        : AppColors.textSecondary,
+                        : Theme.of(context).textTheme.bodyMedium?.color,
                   ),
                 ),
               )
@@ -132,8 +132,8 @@ class MealCard extends StatelessWidget {
                 child: Switch(
                   value: isMarked,
                   onChanged: (_) => onToggle?.call(),
-                  activeColor: AppColors.presentColor,
-                  activeTrackColor: AppColors.presentColor.withOpacity(0.3),
+                  activeThumbColor: AppColors.presentColor,
+                  activeTrackColor: AppColors.presentColor.withValues(alpha: 0.3),
                 ),
               ),
           ],

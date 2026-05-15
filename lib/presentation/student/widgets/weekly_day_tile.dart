@@ -43,15 +43,15 @@ class WeeklyDayTile extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
       decoration: BoxDecoration(
         color: isToday
-            ? AppColors.primary.withOpacity(0.05)
-            : Colors.white,
+            ? AppColors.primary.withValues(alpha: 0.05)
+            : Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(14),
         border: isToday
             ? Border.all(color: AppColors.primary, width: 1.5)
-            : Border.all(color: Colors.grey.shade200),
+            : Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.5)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -75,8 +75,8 @@ class WeeklyDayTile extends StatelessWidget {
                       color: isToday
                           ? AppColors.primary
                           : isPast
-                              ? AppColors.textSecondary
-                              : AppColors.textPrimary,
+                              ? Theme.of(context).textTheme.bodyMedium?.color
+                              : Theme.of(context).textTheme.bodyLarge?.color,
                     ),
                   ),
                   Text(
@@ -87,8 +87,8 @@ class WeeklyDayTile extends StatelessWidget {
                       color: isToday
                           ? AppColors.primary
                           : isPast
-                              ? AppColors.textSecondary
-                              : AppColors.textPrimary,
+                              ? Theme.of(context).textTheme.bodyMedium?.color
+                              : Theme.of(context).textTheme.bodyLarge?.color,
                     ),
                   ),
                   if (isToday)
@@ -182,17 +182,17 @@ class _MealToggleCell extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
         decoration: BoxDecoration(
           color: !isOpen
-              ? Colors.grey.shade50
+              ? Theme.of(context).dividerColor.withValues(alpha: 0.1)
               : isMarked
-                  ? color.withOpacity(0.1)
-                  : Colors.grey.shade100,
+                  ? color.withValues(alpha: 0.1)
+                  : Theme.of(context).dividerColor.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: !isOpen
-                ? Colors.grey.shade200
+                ? Theme.of(context).dividerColor.withValues(alpha: 0.2)
                 : isMarked
-                    ? color.withOpacity(0.4)
-                    : Colors.grey.shade300,
+                    ? color.withValues(alpha: 0.4)
+                    : Theme.of(context).dividerColor.withValues(alpha: 0.2),
           ),
         ),
         child: Column(

@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/date_utils.dart';
-import '../../../core/utils/cutoff_utils.dart';
 import '../../../data/models/attendance_model.dart';
 import '../../../providers/attendance_provider.dart';
 import '../widgets/weekly_day_tile.dart';
-import '../../../core/widgets/offline_banner.dart';
 
 class WeeklyViewScreen extends ConsumerWidget {
   const WeeklyViewScreen({super.key});
@@ -33,7 +31,7 @@ class WeeklyViewScreen extends ConsumerWidget {
     });
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
@@ -70,18 +68,18 @@ class WeeklyViewScreen extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.calendar_today,
                       size: 16,
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).textTheme.bodyMedium?.color,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       '${MessDateUtils.dayLabel(weekDays.first)} – '
                       '${MessDateUtils.dayLabel(weekDays.last)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: AppColors.textSecondary,
+                        color: Theme.of(context).textTheme.bodyMedium?.color,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -91,7 +89,7 @@ class WeeklyViewScreen extends ConsumerWidget {
 
               const SizedBox(height: 4),
 
-              const Padding(
+              Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
                   children: [
@@ -99,17 +97,17 @@ class WeeklyViewScreen extends ConsumerWidget {
                     const SizedBox(width: 16),
                     _LegendItem(color: AppColors.dinnerColor, label: 'Dinner'),
                     const SizedBox(width: 16),
-                    const Icon(
+                    Icon(
                       Icons.lock_outline,
                       size: 12,
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).textTheme.bodyMedium?.color,
                     ),
                     const SizedBox(width: 4),
-                    const Text(
+                    Text(
                       'Locked',
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.textSecondary,
+                        color: Theme.of(context).textTheme.bodyMedium?.color,
                       ),
                     ),
                   ],
@@ -176,7 +174,7 @@ class _LegendItem extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 11, color: Theme.of(context).textTheme.bodyMedium?.color),
         ),
       ],
     );
