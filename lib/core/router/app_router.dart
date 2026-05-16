@@ -20,9 +20,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/student',
         builder: (_, __) => const StudentHomeScreen(),
-        routes: [
-          GoRoute(path: 'weekly', builder: (_, __) => const WeeklyViewScreen()),
-        ],
+        // routes: [
+        //   GoRoute(path: 'weekly', builder: (_, __) => const WeeklyViewScreen()),
+        // ],
       ),
       GoRoute(path: '/manager', builder: (_, __) => const ManagerHomeScreen()),
     ],

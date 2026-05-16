@@ -1,37 +1,32 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/menu_model.dart';
 import '../data/repositories/menu_repository.dart';
-import '../core/utils/date_utils.dart';
 
-final menuRepositoryProvider = Provider<MenuRepository>((ref) {
-  return MenuRepository();
-});
+final menuRepositoryProvider = Provider<MenuRepository>(
+  (ref) => MenuRepository(),
+);
 
-// Today's menu stream
-final todayMenuProvider = StreamProvider<List<MenuItemModel>>((ref) {
-  final repo = ref.watch(menuRepositoryProvider);
-  return repo.menuStream(DateTime.now());
-});
+// Stream week menu — real-time, auto-updates
+// Single query by weekNumber (not 7 date strings)
+final weekMenuStreamProvider = StreamProvider<Map<String, List<MenuItemModel>>>(
+  (ref) {
+    final repo = ref.watch(menuRepositoryProvider);
+    return repo.weekMenuStream(DateTime.now());
+  },
+);
 
-// Week menu provider
-final weekMenuProvider = FutureProvider<Map<String, List<MenuItemModel>>>((
-  ref,
-) async {
-  final repo = ref.watch(menuRepositoryProvider);
-  final weekDays = MessDateUtils.currentWeekDays(DateTime.now());
-  return repo.getWeekMenu(weekDays);
-});
-
-// Menu management notifier (for manager)
+// Menu management notifier
 class MenuNotifier extends StateNotifier<AsyncValue<void>> {
   final MenuRepository _repo;
+  final Ref _ref;
 
-  MenuNotifier(this._repo) : super(const AsyncValue.data(null));
+  MenuNotifier(this._repo, this._ref) : super(const AsyncValue.data(null));
 
   Future<void> addItem(MenuItemModel item) async {
     state = const AsyncValue.loading();
     try {
       await _repo.addMenuItem(item);
+      // Stream auto-updates — no manual invalidation needed
       state = const AsyncValue.data(null);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -61,5 +56,5 @@ class MenuNotifier extends StateNotifier<AsyncValue<void>> {
 
 final menuNotifierProvider =
     StateNotifierProvider<MenuNotifier, AsyncValue<void>>((ref) {
-      return MenuNotifier(ref.watch(menuRepositoryProvider));
+      return MenuNotifier(ref.watch(menuRepositoryProvider), ref);
     });

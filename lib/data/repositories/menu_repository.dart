@@ -6,7 +6,9 @@ class MenuRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   static const String _collection = 'menu';
 
-  // Stream menu for a specific date
+  // ─────────────────────────────────────
+  // Stream menu for today
+  // ─────────────────────────────────────
   Stream<List<MenuItemModel>> menuStream(DateTime date) {
     final dateKey = MessDateUtils.toDateKey(date);
     return _firestore
@@ -20,30 +22,54 @@ class MenuRepository {
         );
   }
 
-  // Get menu for entire week
+  // ─────────────────────────────────────
+  // Get week menu by week number
+  // Single query instead of whereIn 7 dates
+  // ─────────────────────────────────────
   Future<Map<String, List<MenuItemModel>>> getWeekMenu(
-    List<DateTime> weekDays,
+    DateTime anyDayInWeek,
   ) async {
-    final Map<String, List<MenuItemModel>> result = {};
-    final dateKeys = weekDays.map(MessDateUtils.toDateKey).toList();
+    final week = MessDateUtils.weekNumber(anyDayInWeek);
+    final year = anyDayInWeek.year;
 
-    // Query all menu items for the week in one call
     final snap = await _firestore
         .collection(_collection)
-        .where('date', whereIn: dateKeys)
+        .where('weekNumber', isEqualTo: week)
+        .where('year', isEqualTo: year)
         .get();
 
-    // Initialize empty lists
-    for (final key in dateKeys) {
-      result[key] = [];
-    }
+    final Map<String, List<MenuItemModel>> result = {};
 
     for (final doc in snap.docs) {
       final item = MenuItemModel.fromMap(doc.data(), doc.id);
-      result[item.date]?.add(item);
+      result.putIfAbsent(item.date, () => []);
+      result[item.date]!.add(item);
     }
 
     return result;
+  }
+
+  // Stream week menu — real-time updates
+  Stream<Map<String, List<MenuItemModel>>> weekMenuStream(
+    DateTime anyDayInWeek,
+  ) {
+    final week = MessDateUtils.weekNumber(anyDayInWeek);
+    final year = anyDayInWeek.year;
+
+    return _firestore
+        .collection(_collection)
+        .where('weekNumber', isEqualTo: week)
+        .where('year', isEqualTo: year)
+        .snapshots()
+        .map((snap) {
+          final Map<String, List<MenuItemModel>> result = {};
+          for (final doc in snap.docs) {
+            final item = MenuItemModel.fromMap(doc.data(), doc.id);
+            result.putIfAbsent(item.date, () => []);
+            result[item.date]!.add(item);
+          }
+          return result;
+        });
   }
 
   // Manager — add menu item

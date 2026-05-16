@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/attendance_model.dart';
 import '../data/repositories/attendance_repository.dart';
@@ -7,110 +6,57 @@ import '../core/utils/cutoff_utils.dart';
 import 'auth_provider.dart';
 import 'connectivity_provider.dart';
 
-// Repository provider
-final attendanceRepositoryProvider = Provider<AttendanceRepository>((ref) {
-  return AttendanceRepository();
-});
+final attendanceRepositoryProvider = Provider<AttendanceRepository>(
+  (ref) => AttendanceRepository(),
+);
 
-// Firebase User provider
-final authUserProvider = StreamProvider((ref) {
-  return ref.watch(authRepositoryProvider).authStateChanges;
-});
-
-// Server time provider — with offline fallback
+// Server time — uses cached offset (Group 1)
 final serverTimeProvider = FutureProvider<DateTime>((ref) async {
-
   final isOnline = ref.watch(isOnlineProvider);
-
-  // If offline, return device time as fallback
-  // Not ideal but acceptable — cutoff logic still works for UI
   if (!isOnline) return DateTime.now();
-
   return CutoffUtils.getServerTime();
 });
 
-// Centralized date provider — updates at midnight
-final currentDateProvider = Provider<DateTime>((ref) {
-  final now = DateTime.now();
-  final nextMidnight = DateTime(now.year, now.month, now.day + 1);
-  final durationUntilMidnight = nextMidnight.difference(now);
-
-  final timer = Timer(durationUntilMidnight, () {
-    ref.invalidateSelf();
-  });
-
-  ref.onDispose(() => timer.cancel());
-
-  return now;
-});
-
-// Today's date key
-final todayKeyProvider = Provider<String>((ref) {
-  final date = ref.watch(currentDateProvider);
-  return MessDateUtils.toDateKey(date);
-});
-
-// Current week days provider
+// Current week days
 final currentWeekDaysProvider = Provider<List<DateTime>>((ref) {
-  final date = ref.watch(currentDateProvider);
-  return MessDateUtils.currentWeekDays(date);
+  return MessDateUtils.currentWeekDays(DateTime.now());
 });
 
-
-// Today's attendance — real-time stream (works offline via Firestore cache)
-final todayAttendanceProvider = StreamProvider<AttendanceModel>((ref) {
-  final userAsync = ref.watch(authUserProvider);
-  final repo = ref.watch(attendanceRepositoryProvider);
-  final date = ref.watch(currentDateProvider);
-
-  return userAsync.when(
-    data: (user) {
-      if (user == null) {
-        return Stream.value(AttendanceModel.absent(
-          studentId: 'none',
-          date: MessDateUtils.toDateKey(date),
-        ));
-      }
-      return repo.attendanceStream(uid: user.uid, date: date);
-    },
-    // While auth is loading, show dummy absent model to avoid UI hang
-    loading: () => Stream.value(AttendanceModel.absent(
-      studentId: 'loading',
-      date: MessDateUtils.toDateKey(date),
-    )),
-    error: (err, _) => Stream.value(AttendanceModel.absent(
-      studentId: 'error',
-      date: MessDateUtils.toDateKey(date),
-    )),
-  );
-});
-
-
-// Week attendance provider
-final weekAttendanceProvider = FutureProvider<Map<String, AttendanceModel>>((
+// ─────────────────────────────────────
+// WEEKLY ATTENDANCE STREAM
+// Single stream for entire week (1 listener)
+// Much cheaper than 7 separate listeners
+// ─────────────────────────────────────
+final weeklyAttendanceStreamProvider = StreamProvider<WeeklyAttendanceModel>((
   ref,
-) async {
-  final user = ref.watch(authUserProvider).value;
-  if (user == null) return {};
+) {
+  final user = ref.watch(authRepositoryProvider).currentUser;
+  if (user == null) return const Stream.empty();
 
   final repo = ref.watch(attendanceRepositoryProvider);
-  final weekDays = ref.watch(currentWeekDaysProvider);
-
-  return repo.getWeekAttendance(uid: user.uid, weekDays: weekDays);
+  return repo.weekAttendanceStream(uid: user.uid, anyDayInWeek: DateTime.now());
 });
 
-
-// Pending sync provider — checks if today's doc is pending sync
+// ─────────────────────────────────────
+// TODAY'S PENDING SYNC CHECK
+// ─────────────────────────────────────
 final todayPendingSyncProvider = FutureProvider<bool>((ref) async {
   final user = ref.watch(authRepositoryProvider).currentUser;
   if (user == null) return false;
 
   final repo = ref.watch(attendanceRepositoryProvider);
-  final docId = MessDateUtils.attendanceDocId(user.uid, DateTime.now());
-  return repo.isPendingSync(docId);
+  final weekDocId = MessDateUtils.weeklyAttendanceDocId(
+    user.uid,
+    DateTime.now(),
+  );
+  return repo.isPendingSync(weekDocId);
 });
 
-// Attendance marking notifier
+// ─────────────────────────────────────
+// ATTENDANCE NOTIFIER
+// Smart invalidation — only invalidates
+// when data actually changes
+// ─────────────────────────────────────
 class AttendanceNotifier extends StateNotifier<AsyncValue<void>> {
   final AttendanceRepository _repo;
   final String _uid;
@@ -121,9 +67,8 @@ class AttendanceNotifier extends StateNotifier<AsyncValue<void>> {
 
   Future<void> markMeal({
     required DateTime date,
-    required bool? lunch,
-    required bool? dinner,
-    required AttendanceModel current,
+    required bool lunch,
+    required bool dinner,
   }) async {
     state = const AsyncValue.loading();
     try {
@@ -132,12 +77,14 @@ class AttendanceNotifier extends StateNotifier<AsyncValue<void>> {
       await _repo.markAttendance(
         uid: _uid,
         date: date,
-        lunch: lunch ?? current.lunch,
-        dinner: dinner ?? current.dinner,
+        lunch: lunch,
+        dinner: dinner,
         isOnline: isOnline,
       );
 
-      // Refresh pending sync status
+      // Smart invalidation — only refresh pending sync
+      // weeklyAttendanceStreamProvider auto-updates via stream
+      // No need to invalidate it manually
       _ref.invalidate(todayPendingSyncProvider);
 
       state = const AsyncValue.data(null);
@@ -146,19 +93,16 @@ class AttendanceNotifier extends StateNotifier<AsyncValue<void>> {
     }
   }
 
-  /// Called when connectivity is restored
-  /// Clears all pending sync flags
   Future<void> onSyncComplete() async {
     await _repo.clearAllPendingSync();
     _ref.invalidate(todayPendingSyncProvider);
-    _ref.invalidate(weekAttendanceProvider);
+    // Stream auto-refreshes — no manual invalidation needed
   }
 }
 
 final attendanceNotifierProvider =
     StateNotifierProvider<AttendanceNotifier, AsyncValue<void>>((ref) {
-      final user = ref.watch(authUserProvider).value;
+      final user = ref.watch(authRepositoryProvider).currentUser;
       final repo = ref.watch(attendanceRepositoryProvider);
       return AttendanceNotifier(repo, user?.uid ?? '', ref);
     });
-

@@ -3,7 +3,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/cutoff_utils.dart';
 import '../../../data/models/meal_count_model.dart';
 
-class StudentListScreen extends StatelessWidget {
+class StudentListScreen extends StatefulWidget {
   final MealType mealType;
   final List<StudentMealInfo> students;
   final String date;
@@ -16,14 +16,54 @@ class StudentListScreen extends StatelessWidget {
   });
 
   @override
+  State<StudentListScreen> createState() => _StudentListScreenState();
+}
+
+class _StudentListScreenState extends State<StudentListScreen> {
+  static const int _pageSize = 20;
+  int _visibleCount = _pageSize;
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    // Load more when user scrolls near bottom
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      if (_visibleCount < widget.students.length) {
+        setState(() {
+          _visibleCount = (_visibleCount + _pageSize).clamp(
+            0,
+            widget.students.length,
+          );
+        });
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isLunch = mealType == MealType.lunch;
+    final isLunch = widget.mealType == MealType.lunch;
     final mealColor = isLunch ? AppColors.lunchColor : AppColors.dinnerColor;
     final mealLabel = isLunch ? 'Lunch' : 'Dinner';
     final mealIcon = isLunch
         ? Icons.wb_sunny_rounded
         : Icons.nights_stay_rounded;
+
+    // Only show first _visibleCount students
+    final visibleStudents = widget.students.take(_visibleCount).toList();
+    final hasMore = _visibleCount < widget.students.length;
 
     return Scaffold(
       backgroundColor: isDark
@@ -51,7 +91,7 @@ class StudentListScreen extends StatelessWidget {
                 ),
               ),
               TextSpan(
-                text: date,
+                text: widget.date,
                 style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
@@ -88,7 +128,7 @@ class StudentListScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${students.length}',
+                      '${widget.students.length}',
                       style: TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
@@ -107,13 +147,36 @@ class StudentListScreen extends StatelessWidget {
                     ),
                   ],
                 ),
+
+                const Spacer(),
+
+                // Showing X of Y
+                if (hasMore)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: mealColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Showing $_visibleCount of ${widget.students.length}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: mealColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
 
-          // Student list
+          // Student list with pagination
           Expanded(
-            child: students.isEmpty
+            child: widget.students.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -140,8 +203,9 @@ class StudentListScreen extends StatelessWidget {
                     ),
                   )
                 : ListView.separated(
+                    controller: _scrollController,
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                    itemCount: students.length,
+                    itemCount: visibleStudents.length + (hasMore ? 1 : 0),
                     separatorBuilder: (_, __) => Divider(
                       height: 1,
                       color: isDark
@@ -149,7 +213,31 @@ class StudentListScreen extends StatelessWidget {
                           : AppColors.lightBorder,
                     ),
                     itemBuilder: (context, index) {
-                      final student = students[index];
+                      // Loading indicator at bottom
+                      if (index == visibleStudents.length) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 20),
+                          child: Center(
+                            child: Column(
+                              children: [
+                                const CircularProgressIndicator(),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Scroll for more...',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isDark
+                                        ? AppColors.darkTextSecondary
+                                        : AppColors.lightTextSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      final student = visibleStudents[index];
                       return Container(
                         color: isDark
                             ? AppColors.darkCard

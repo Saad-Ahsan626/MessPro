@@ -1,7 +1,7 @@
 class MessDateUtils {
   MessDateUtils._();
 
-  /// Returns date string in yyyy-MM-dd format — used as Firestore keys
+  /// Returns date string in yyyy-MM-dd format
   static String toDateKey(DateTime date) {
     final y = date.year.toString();
     final m = date.month.toString().padLeft(2, '0');
@@ -9,25 +9,48 @@ class MessDateUtils {
     return '$y-$m-$d';
   }
 
-  /// Returns the attendance document ID for a student on a given date
-  /// Format: {uid}_{yyyy-MM-dd}
+  /// Returns ISO week number for a given date
+  /// Week 1 = week containing first Thursday of year
+  static int weekNumber(DateTime date) {
+    final dayOfYear =
+        int.parse(
+          DateTime(
+            date.year,
+            date.month,
+            date.day,
+          ).difference(DateTime(date.year, 1, 1)).inDays.toString(),
+        ) +
+        1;
+    final weekDay = date.weekday;
+    return ((dayOfYear - weekDay + 10) / 7).floor();
+  }
+
+  /// Returns attendance document ID for weekly structure
+  /// Format: {uid}_W{weekNumber}_{year}
+  static String weeklyAttendanceDocId(String uid, DateTime date) {
+    final week = weekNumber(date);
+    final year = date.year;
+    return '${uid}_W${week}_$year';
+  }
+
+  /// Legacy per-day doc ID — kept for daily_counts reference
   static String attendanceDocId(String uid, DateTime date) {
     return '${uid}_${toDateKey(date)}';
   }
 
   /// Returns Monday of the current week
   static DateTime mondayOfCurrentWeek(DateTime date) {
-    final weekday = date.weekday; // Monday = 1, Sunday = 7
+    final weekday = date.weekday;
     return DateTime(date.year, date.month, date.day - (weekday - 1));
   }
 
-  /// Returns all 7 days of current week (Mon to Sun)
+  /// Returns all 7 days Mon–Sun of current week
   static List<DateTime> currentWeekDays(DateTime today) {
     final monday = mondayOfCurrentWeek(today);
     return List.generate(7, (i) => monday.add(Duration(days: i)));
   }
 
-  /// Returns display label like "Mon 04" for a date
+  /// Returns day label like "Mon 04"
   static String dayLabel(DateTime date) {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final day = days[date.weekday - 1];
@@ -38,25 +61,61 @@ class MessDateUtils {
   /// Returns full display like "Monday, 4 May 2026"
   static String fullDateLabel(DateTime date) {
     const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     const days = [
-      'Monday', 'Tuesday', 'Wednesday', 'Thursday',
-      'Friday', 'Saturday', 'Sunday'
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
     ];
-    return '${days[date.weekday - 1]}, ${date.day} ${months[date.month - 1]} ${date.year}';
+    return '${days[date.weekday - 1]}, ${date.day} '
+        '${months[date.month - 1]} ${date.year}';
   }
 
-  /// Check if two dates are the same calendar day
+  /// Check if two dates are same calendar day
   static bool isSameDay(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
-  /// Check if a date is in the past (before today)
+  /// Check if date is before today
   static bool isPastDay(DateTime date, DateTime today) {
     final d = DateTime(date.year, date.month, date.day);
     final t = DateTime(today.year, today.month, today.day);
     return d.isBefore(t);
+  }
+
+  /// Day name from weekday int
+  static String fullDayName(int weekday) {
+    const names = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+    return names[weekday - 1];
+  }
+
+  /// Short day name from weekday int
+  static String shortDayName(int weekday) {
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return names[weekday - 1];
   }
 }

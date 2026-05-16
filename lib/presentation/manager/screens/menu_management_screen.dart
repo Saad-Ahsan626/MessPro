@@ -20,7 +20,7 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final weekDays = MessDateUtils.currentWeekDays(DateTime.now());
-    final weekMenu = ref.watch(weekMenuProvider);
+    final weekMenu = ref.watch(weekMenuStreamProvider);
 
     return Scaffold(
       backgroundColor: isDark
@@ -422,13 +422,18 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
 
                     if (name.isEmpty || price <= 0) return;
 
-                    final item = MenuItemModel(
-                      id: existingItem?.id ?? '',
-                      date: MessDateUtils.toDateKey(date),
-                      slot: selectedSlot,
-                      itemName: name,
-                      price: price,
-                    );
+                    final item = existingItem != null
+                        ? existingItem.copyWith(
+                            itemName: name,
+                            price: price,
+                            slot: selectedSlot,
+                          )
+                        : MenuItemModel.create(
+                            date: date,
+                            slot: selectedSlot,
+                            itemName: name,
+                            price: price,
+                          );
 
                     if (existingItem == null) {
                       await ref
@@ -440,7 +445,7 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
                           .updateItem(item);
                     }
 
-                    ref.invalidate(weekMenuProvider);
+                    
 
                     if (context.mounted) Navigator.pop(context);
                   },
@@ -474,7 +479,7 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
           TextButton(
             onPressed: () async {
               await ref.read(menuNotifierProvider.notifier).deleteItem(id);
-              ref.invalidate(weekMenuProvider);
+              
               if (context.mounted) Navigator.pop(context);
             },
             style: TextButton.styleFrom(foregroundColor: AppColors.error),

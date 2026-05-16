@@ -11,15 +11,14 @@ class AttendanceRepository {
   static const String _pendingSyncKey = 'pending_sync_docs';
 
   // ─────────────────────────────────────
-  // READ OPERATIONS
+  // READ — Get full week (1 read only)
   // ─────────────────────────────────────
 
-  Future<AttendanceModel> getAttendance({
+  Future<WeeklyAttendanceModel> getWeekAttendance({
     required String uid,
-    required DateTime date,
+    required DateTime anyDayInWeek,
   }) async {
-    final docId = MessDateUtils.attendanceDocId(uid, date);
-    final dateKey = MessDateUtils.toDateKey(date);
+    final docId = MessDateUtils.weeklyAttendanceDocId(uid, anyDayInWeek);
 
     final snap = await _firestore
         .collection(_attendanceCollection)
@@ -27,36 +26,22 @@ class AttendanceRepository {
         .get();
 
     if (!snap.exists) {
-      return AttendanceModel.absent(studentId: uid, date: dateKey);
+      return WeeklyAttendanceModel.empty(studentId: uid, date: anyDayInWeek);
     }
 
-    return AttendanceModel.fromMap(snap.data()!, docId);
+    return WeeklyAttendanceModel.fromMap(snap.data()!, docId);
   }
 
-  Future<Map<String, AttendanceModel>> getWeekAttendance({
+  // ─────────────────────────────────────
+  // STREAM — Real-time week attendance
+  // 1 stream listener for entire week
+  // ─────────────────────────────────────
+
+  Stream<WeeklyAttendanceModel> weekAttendanceStream({
     required String uid,
-    required List<DateTime> weekDays,
-  }) async {
-    final Map<String, AttendanceModel> result = {};
-
-    // Batch fetch all 7 days in parallel
-    final futures = weekDays.map((date) => getAttendance(uid: uid, date: date));
-    final records = await Future.wait(futures);
-
-    for (int i = 0; i < weekDays.length; i++) {
-      final key = MessDateUtils.toDateKey(weekDays[i]);
-      result[key] = records[i];
-    }
-
-    return result;
-  }
-
-  Stream<AttendanceModel> attendanceStream({
-    required String uid,
-    required DateTime date,
+    required DateTime anyDayInWeek,
   }) {
-    final docId = MessDateUtils.attendanceDocId(uid, date);
-    final dateKey = MessDateUtils.toDateKey(date);
+    final docId = MessDateUtils.weeklyAttendanceDocId(uid, anyDayInWeek);
 
     return _firestore
         .collection(_attendanceCollection)
@@ -64,19 +49,20 @@ class AttendanceRepository {
         .snapshots()
         .map((snap) {
           if (!snap.exists) {
-            return AttendanceModel.absent(studentId: uid, date: dateKey);
+            return WeeklyAttendanceModel.empty(
+              studentId: uid,
+              date: anyDayInWeek,
+            );
           }
-          return AttendanceModel.fromMap(snap.data()!, docId);
+          return WeeklyAttendanceModel.fromMap(snap.data()!, snap.id);
         });
   }
 
   // ─────────────────────────────────────
-  // MARK ATTENDANCE WITH COUNTER UPDATE
-  // Uses Firestore transaction to atomically:
-  // 1. Update attendance document
-  // 2. Update daily_counts document
-  // Both succeed or both fail — data stays consistent
+  // WRITE — Mark meal for a specific day
+  // Updates weekly doc + daily_counts atomically
   // ─────────────────────────────────────
+
   Future<void> markAttendance({
     required String uid,
     required DateTime date,
@@ -84,37 +70,45 @@ class AttendanceRepository {
     required bool dinner,
     required bool isOnline,
   }) async {
-    final docId = MessDateUtils.attendanceDocId(uid, date);
+    final weekDocId = MessDateUtils.weeklyAttendanceDocId(uid, date);
     final dateKey = MessDateUtils.toDateKey(date);
+    final countsDocId = dateKey;
 
-    final attendanceRef = _firestore
-        .collection(_attendanceCollection)
-        .doc(docId);
-    final countsRef = _firestore.collection(_countsCollection).doc(dateKey);
+    final weekRef = _firestore.collection(_attendanceCollection).doc(weekDocId);
+    final countsRef = _firestore.collection(_countsCollection).doc(countsDocId);
 
-    // Run as a transaction — atomic update
     await _firestore.runTransaction((transaction) async {
-      // Read current attendance state
-      final currentSnap = await transaction.get(attendanceRef);
-      final bool wasLunch = currentSnap.exists
-          ? (currentSnap.data()?['lunch'] ?? false)
-          : false;
-      final bool wasDinner = currentSnap.exists
-          ? (currentSnap.data()?['dinner'] ?? false)
-          : false;
+      // Read current week doc
+      final currentSnap = await transaction.get(weekRef);
 
-      // Write updated attendance
-      transaction.set(attendanceRef, {
+      // Get previous state for this specific day
+      bool wasLunch = false;
+      bool wasDinner = false;
+
+      if (currentSnap.exists) {
+        final model = WeeklyAttendanceModel.fromMap(
+          currentSnap.data()!,
+          currentSnap.id,
+        );
+        final dayData = model.getDay(date);
+        wasLunch = dayData.lunch;
+        wasDinner = dayData.dinner;
+      }
+
+      // Build updated week data
+      // We use dot notation to update only the specific day
+      // without overwriting other days
+      transaction.set(weekRef, {
         'studentId': uid,
-        'date': dateKey,
-        'lunch': lunch,
-        'dinner': dinner,
+        'weekNumber': MessDateUtils.weekNumber(date),
+        'year': date.year,
+        'days': {
+          dateKey: {'lunch': lunch, 'dinner': dinner},
+        },
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
-      // Update daily_counts using array operations
-      // FieldValue.arrayUnion adds uid if not present
-      // FieldValue.arrayRemove removes uid if present
+      // Update daily_counts atomically
       final Map<String, dynamic> countUpdates = {};
 
       if (lunch && !wasLunch) {
@@ -138,9 +132,9 @@ class AttendanceRepository {
 
     // Track pending sync
     if (!isOnline) {
-      await _addPendingSync(docId);
+      await _addPendingSync(weekDocId);
     } else {
-      await _removePendingSync(docId);
+      await _removePendingSync(weekDocId);
     }
   }
 
@@ -174,8 +168,8 @@ class AttendanceRepository {
     await prefs.remove(_pendingSyncKey);
   }
 
-  Future<bool> isPendingSync(String docId) async {
+  Future<bool> isPendingSync(String weekDocId) async {
     final pending = await getPendingSyncDocs();
-    return pending.contains(docId);
+    return pending.contains(weekDocId);
   }
 }

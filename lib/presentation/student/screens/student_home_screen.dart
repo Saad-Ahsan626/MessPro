@@ -264,8 +264,8 @@ class _MealSelectionTab extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final userAsync = ref.watch(currentUserProvider);
     final serverTime = ref.watch(serverTimeProvider);
-    final weekAttendance = ref.watch(weekAttendanceProvider);
-    final weekMenu = ref.watch(weekMenuProvider);
+    final weeklyAttendance = ref.watch(weeklyAttendanceStreamProvider);
+    final weekMenu = ref.watch(weekMenuStreamProvider);
     final markingState = ref.watch(attendanceNotifierProvider);
     final pendingSync = ref.watch(todayPendingSyncProvider);
     final isMarking = markingState is AsyncLoading;
@@ -289,54 +289,55 @@ class _MealSelectionTab extends ConsumerWidget {
           ],
         ),
       ),
-      data: (now) => ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          // Greeting card
-          userAsync.when(
-            data: (user) => _GreetingCard(
-              name: user?.name ?? 'Student',
-              isDark: isDark,
-              today: today,
+      data: (now) => weeklyAttendance.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => const Center(child: Text('Failed to load attendance')),
+        data: (weekModel) => ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            // Greeting card
+            userAsync.when(
+              data: (user) => _GreetingCard(
+                name: user?.name ?? 'Student',
+                isDark: isDark,
+                today: today,
+              ),
+              loading: () => const SizedBox.shrink(),
+              error: (_, __) => const SizedBox.shrink(),
             ),
-            loading: () => const SizedBox.shrink(),
-            error: (_, __) => const SizedBox.shrink(),
-          ),
 
-          const SizedBox(height: 20),
+            const SizedBox(height: 20),
 
-          // Week days
-          ...weekDays.map((date) {
-            final dateKey = MessDateUtils.toDateKey(date);
-            final isToday = MessDateUtils.isSameDay(date, today);
-            final attendance = weekAttendance.asData?.value[dateKey];
-            final menuItems = weekMenu.asData?.value[dateKey] ?? [];
+            // Week days
+            ...weekDays.map((date) {
+              final dateKey = MessDateUtils.toDateKey(date);
+              final isToday = MessDateUtils.isSameDay(date, today);
+              final dayAttendance = weekModel.getDay(date);
+              final menuItems = weekMenu.asData?.value[dateKey] ?? [];
 
-            return _DayCard(
-              date: date,
-              isToday: isToday,
-              attendance: attendance,
-              menuItems: menuItems,
-              serverTime: now,
-              isMarking: isMarking,
-              isPending: isPending && isToday,
-              isDark: isDark,
-              onMark: (lunch, dinner) {
-                ref
-                    .read(attendanceNotifierProvider.notifier)
-                    .markMeal(
-                      date: date,
-                      lunch: lunch,
-                      dinner: dinner,
-                      current:
-                          attendance ??
-                          AttendanceModel.absent(studentId: '', date: dateKey),
-                    );
-                ref.invalidate(weekAttendanceProvider);
-              },
-            );
-          }),
-        ],
+              return _DayCard(
+                date: date,
+                isToday: isToday,
+                lunchMarked: dayAttendance.lunch,
+                dinnerMarked: dayAttendance.dinner,
+                menuItems: menuItems,
+                serverTime: now,
+                isMarking: isMarking,
+                isPending: isPending && isToday,
+                isDark: isDark,
+                onMark: (lunch, dinner) {
+                  ref
+                      .read(attendanceNotifierProvider.notifier)
+                      .markMeal(
+                        date: date,
+                        lunch: lunch ?? dayAttendance.lunch,
+                        dinner: dinner ?? dayAttendance.dinner,
+                      );
+                },
+              );
+            }),
+          ],
+        ),
       ),
     );
   }
@@ -479,7 +480,8 @@ class _GreetingCard extends StatelessWidget {
 class _DayCard extends StatelessWidget {
   final DateTime date;
   final bool isToday;
-  final AttendanceModel? attendance;
+  final bool lunchMarked;
+  final bool dinnerMarked;
   final List menuItems;
   final DateTime serverTime;
   final bool isMarking;
@@ -490,7 +492,8 @@ class _DayCard extends StatelessWidget {
   const _DayCard({
     required this.date,
     required this.isToday,
-    required this.attendance,
+    required this.lunchMarked,
+    required this.dinnerMarked,
     required this.menuItems,
     required this.serverTime,
     required this.isMarking,
@@ -512,8 +515,6 @@ class _DayCard extends StatelessWidget {
       date: date,
       meal: MealType.dinner,
     );
-    final lunchMarked = attendance?.lunch ?? false;
-    final dinnerMarked = attendance?.dinner ?? false;
 
     // Day abbreviation
     const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -623,7 +624,9 @@ class _DayCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.orange.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: Colors.orange.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
@@ -738,15 +741,15 @@ class _MealToggle extends StatelessWidget {
           color: !isOpen
               ? (isDark ? AppColors.darkSurface : AppColors.lightBackground)
               : isMarked
-                  ? color.withValues(alpha: 0.15)
-                  : (isDark ? AppColors.darkSurface : AppColors.lightBackground),
+              ? color.withValues(alpha: 0.15)
+              : (isDark ? AppColors.darkSurface : AppColors.lightBackground),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: !isOpen
                 ? (isDark ? AppColors.darkBorder : AppColors.lightBorder)
                 : isMarked
-                    ? color.withValues(alpha: 0.4)
-                    : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+                ? color.withValues(alpha: 0.4)
+                : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
           ),
         ),
         child: Row(
