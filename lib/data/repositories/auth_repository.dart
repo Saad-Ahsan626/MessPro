@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/student_model.dart';
 import '../models/user_role.dart';
 import '../../core/services/local_notification_service.dart';
+import '../../core/services/cache_service.dart';
 
 class AuthException implements Exception {
   final String message;
@@ -81,8 +82,10 @@ class AuthRepository {
   }
 
   Future<void> signOut() async {
-    // Cancel notifications when user logs out
+    // Cancel notifications
     await LocalNotificationService.cancelWeeklyReminder();
+    // Clear all local cache on logout
+    await CacheService.clearAll();
     await _auth.signOut();
   }
 

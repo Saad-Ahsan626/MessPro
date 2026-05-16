@@ -252,7 +252,34 @@ class ManagerHomeScreen extends ConsumerWidget {
             ),
           ),
 
-          // Manual refresh
+          // Cache refresh button
+          IconButton(
+            icon: Icon(
+              Icons.people_outline_rounded,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.lightTextSecondary,
+              size: 22,
+            ),
+            tooltip: 'Refresh student names cache',
+            onPressed: () async {
+              await ref.read(nameCacheNotifierProvider.notifier).refreshCache();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text('Student names cache refreshed'),
+                    backgroundColor: AppColors.success,
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+
+          // Data refresh button
           IconButton(
             icon: Icon(
               Icons.refresh_rounded,
