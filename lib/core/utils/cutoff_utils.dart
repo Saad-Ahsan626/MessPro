@@ -1,59 +1,64 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../services/cache_service.dart';
 
 enum MealType { lunch, dinner }
 
 class CutoffUtils {
   CutoffUtils._();
 
-  // Lunch cutoff: 10:00 AM (1.5 hours before 11:30 AM serving)
   static const int lunchCutoffHour = 10;
   static const int lunchCutoffMinute = 0;
-
-  // Dinner cutoff: 5:00 PM (1.5 hours before 6:30 PM serving)
   static const int dinnerCutoffHour = 17;
   static const int dinnerCutoffMinute = 0;
 
-  /// Fetches server time from Firestore to prevent device clock manipulation
-  /// We write a server timestamp and read it back — this gives us true server time
+  // ─────────────────────────────────────
+  // SERVER TIME WITH OFFSET CACHE
+  // First call: fetch from Firestore, save offset
+  // Subsequent calls within 60 min: use cached offset
+  // ─────────────────────────────────────
   static Future<DateTime> getServerTime() async {
     try {
-      final firestore = FirebaseFirestore.instance;
+      // Check if we have a cached offset
+      final cachedOffset = await CacheService.getServerTimeOffset();
 
-      // Write a server timestamp to a temp doc
+      if (cachedOffset != null) {
+        // Use cached offset — no Firestore read needed
+        return DateTime.now().add(Duration(milliseconds: cachedOffset));
+      }
+
+      // No cache — fetch from Firestore
+      final firestore = FirebaseFirestore.instance;
       final ref = firestore.collection('server_time').doc('current');
       await ref.set({'timestamp': FieldValue.serverTimestamp()});
 
-      // Read it back immediately
       final snap = await ref.get();
       final ts = snap.data()?['timestamp'] as Timestamp?;
 
-      if (ts != null) return ts.toDate();
+      if (ts != null) {
+        final serverTime = ts.toDate();
+        // Calculate and cache offset
+        final offset =
+            serverTime.millisecondsSinceEpoch -
+            DateTime.now().millisecondsSinceEpoch;
+        await CacheService.saveServerTimeOffset(offset);
+        return serverTime;
+      }
     } catch (_) {}
 
-    // Fallback to device time only if Firestore fails
     return DateTime.now();
   }
 
-  /// Returns true if marking is still OPEN for the given meal on the given date
   static bool isMarkingOpen({
     required DateTime serverTime,
     required DateTime date,
     required MealType meal,
   }) {
-    final today = DateTime(
-      serverTime.year,
-      serverTime.month,
-      serverTime.day,
-    );
+    final today = DateTime(serverTime.year, serverTime.month, serverTime.day);
     final targetDay = DateTime(date.year, date.month, date.day);
 
-    // Past days are always locked
     if (targetDay.isBefore(today)) return false;
-
-    // Future days are always open
     if (targetDay.isAfter(today)) return true;
 
-    // Today — check against cutoff time
     if (meal == MealType.lunch) {
       final cutoff = DateTime(
         serverTime.year,
@@ -75,7 +80,6 @@ class CutoffUtils {
     }
   }
 
-  /// Returns a human readable cutoff label
   static String cutoffLabel(MealType meal) {
     if (meal == MealType.lunch) return 'Closed at 10:00 AM';
     return 'Closed at 5:00 PM';
