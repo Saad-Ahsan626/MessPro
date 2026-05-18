@@ -26,27 +26,31 @@ final currentWeekDaysProvider = Provider<List<DateTime>>((ref) {
 // WEEKLY ATTENDANCE STREAM
 // Single stream for entire week (1 listener)
 // Much cheaper than 7 separate listeners
+// Watches authUserProvider so it rebuilds
+// when the logged-in user changes.
 // ─────────────────────────────────────
 final weeklyAttendanceStreamProvider = StreamProvider<WeeklyAttendanceModel>((
   ref,
 ) {
-  final user = ref.watch(authRepositoryProvider).currentUser;
-  if (user == null) return const Stream.empty();
+  // Watch the Firebase auth user stream — rebuilds when user changes
+  final firebaseUser = ref.watch(authUserProvider).asData?.value;
+  if (firebaseUser == null) return const Stream.empty();
 
   final repo = ref.watch(attendanceRepositoryProvider);
-  return repo.weekAttendanceStream(uid: user.uid, anyDayInWeek: DateTime.now());
+  return repo.weekAttendanceStream(uid: firebaseUser.uid, anyDayInWeek: DateTime.now());
 });
 
 // ─────────────────────────────────────
 // TODAY'S PENDING SYNC CHECK
 // ─────────────────────────────────────
 final todayPendingSyncProvider = FutureProvider<bool>((ref) async {
-  final user = ref.watch(authRepositoryProvider).currentUser;
-  if (user == null) return false;
+  // Watch auth stream reactively
+  final firebaseUser = ref.watch(authUserProvider).asData?.value;
+  if (firebaseUser == null) return false;
 
   final repo = ref.watch(attendanceRepositoryProvider);
   final weekDocId = MessDateUtils.weeklyAttendanceDocId(
-    user.uid,
+    firebaseUser.uid,
     DateTime.now(),
   );
   return repo.isPendingSync(weekDocId);
@@ -102,7 +106,8 @@ class AttendanceNotifier extends StateNotifier<AsyncValue<void>> {
 
 final attendanceNotifierProvider =
     StateNotifierProvider<AttendanceNotifier, AsyncValue<void>>((ref) {
-      final user = ref.watch(authRepositoryProvider).currentUser;
+      // Watch auth stream reactively — rebuilds when user changes
+      final firebaseUser = ref.watch(authUserProvider).asData?.value;
       final repo = ref.watch(attendanceRepositoryProvider);
-      return AttendanceNotifier(repo, user?.uid ?? '', ref);
+      return AttendanceNotifier(repo, firebaseUser?.uid ?? '', ref);
     });
