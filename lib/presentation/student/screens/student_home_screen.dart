@@ -271,8 +271,6 @@ class _MealSelectionTab extends ConsumerWidget {
     final pendingSync = ref.watch(todayPendingSyncProvider);
     final isMarking = markingState is AsyncLoading;
     final isPending = pendingSync.asData?.value ?? false;
-    final today = DateTime.now();
-    final weekDays = MessDateUtils.currentWeekDays(today);
 
     return serverTime.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -290,7 +288,12 @@ class _MealSelectionTab extends ConsumerWidget {
           ],
         ),
       ),
-      data: (now) => weeklyAttendance.when(
+      data: (now) {
+        // Use server time as today — prevents stale DateTime.now()
+        // if the app is left open past midnight
+        final today = now;
+        final weekDays = MessDateUtils.currentWeekDays(today);
+        return weeklyAttendance.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => const Center(child: Text('Failed to load attendance')),
         data: (weekModel) => ListView(
@@ -339,7 +342,8 @@ class _MealSelectionTab extends ConsumerWidget {
             }),
           ],
         ),
-      ),
+        );
+      },
     );
   }
 }
@@ -590,9 +594,7 @@ class _DayCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      MessDateUtils.dayLabel(date).split(' ')[0] == dayAbbr
-                          ? _fullDayName(date.weekday)
-                          : _fullDayName(date.weekday),
+                      MessDateUtils.fullDayName(date.weekday),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -699,20 +701,8 @@ class _DayCard extends StatelessWidget {
       ),
     );
   }
-
-  String _fullDayName(int weekday) {
-    const names = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
-    return names[weekday - 1];
-  }
 }
+
 
 class _MealToggle extends StatelessWidget {
   final String label;

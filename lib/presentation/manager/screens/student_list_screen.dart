@@ -111,14 +111,14 @@ class _StudentListScreenState extends State<StudentListScreen> {
             decoration: BoxDecoration(
               color: isDark ? AppColors.darkCard : AppColors.lightSurface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: mealColor.withOpacity(0.3), width: 1.5),
+              border: Border.all(color: mealColor.withValues(alpha: 0.3), width: 1.5),
             ),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: mealColor.withOpacity(0.12),
+                    color: mealColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(mealIcon, color: mealColor, size: 28),
@@ -158,7 +158,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: mealColor.withOpacity(0.1),
+                      color: mealColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -253,7 +253,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
                               width: 42,
                               height: 42,
                               decoration: BoxDecoration(
-                                color: mealColor.withOpacity(0.12),
+                                color: mealColor.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Center(
@@ -304,7 +304,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
                               width: 32,
                               height: 32,
                               decoration: BoxDecoration(
-                                color: mealColor.withOpacity(0.1),
+                                color: mealColor.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Center(

@@ -134,7 +134,7 @@ class ManagerHomeScreen extends ConsumerWidget {
                   // Pull to refresh hint
                   Center(
                     child: Text(
-                      'Pull down to refresh · Auto-refreshes every 5s',
+                      'Pull down to refresh',
                       style: TextStyle(
                         fontSize: 11,
                         color: isDark
@@ -174,7 +174,7 @@ class ManagerHomeScreen extends ConsumerWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.15),
+              color: AppColors.primary.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(

@@ -200,7 +200,7 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: color.withOpacity(0.15),
+                              color: color.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -291,13 +291,6 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
     MenuItemModel? existingItem,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final nameController = TextEditingController(
-      text: existingItem?.itemName ?? '',
-    );
-    final priceController = TextEditingController(
-      text: existingItem?.price.toStringAsFixed(0) ?? '',
-    );
-    MealSlot selectedSlot = existingItem?.slot ?? MealSlot.lunch;
 
     showModalBottomSheet(
       context: context,
@@ -306,161 +299,18 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => Padding(
-          padding: EdgeInsets.only(
-            left: 24,
-            right: 24,
-            top: 24,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                existingItem == null ? 'Add Menu Item' : 'Edit Menu Item',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: isDark
-                      ? AppColors.darkTextPrimary
-                      : AppColors.lightTextPrimary,
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Meal slot selector
-              Row(
-                children: [
-                  _SlotChip(
-                    label: 'Lunch',
-                    color: AppColors.lunchColor,
-                    isSelected: selectedSlot == MealSlot.lunch,
-                    onTap: () =>
-                        setModalState(() => selectedSlot = MealSlot.lunch),
-                  ),
-                  const SizedBox(width: 10),
-                  _SlotChip(
-                    label: 'Dinner',
-                    color: AppColors.dinnerColor,
-                    isSelected: selectedSlot == MealSlot.dinner,
-                    onTap: () =>
-                        setModalState(() => selectedSlot = MealSlot.dinner),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Item name
-              TextField(
-                controller: nameController,
-                style: TextStyle(
-                  color: isDark
-                      ? AppColors.darkTextPrimary
-                      : AppColors.lightTextPrimary,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Menu Item',
-                  hintText: 'e.g. Chicken Qorma + Roti',
-                  filled: true,
-                  fillColor: isDark
-                      ? AppColors.darkSurface
-                      : AppColors.lightBackground,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: isDark
-                          ? AppColors.darkBorder
-                          : AppColors.lightBorder,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // Price
-              TextField(
-                controller: priceController,
-                keyboardType: TextInputType.number,
-                style: TextStyle(
-                  color: isDark
-                      ? AppColors.darkTextPrimary
-                      : AppColors.lightTextPrimary,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Price (Rs.)',
-                  hintText: 'e.g. 150',
-                  filled: true,
-                  fillColor: isDark
-                      ? AppColors.darkSurface
-                      : AppColors.lightBackground,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: isDark
-                          ? AppColors.darkBorder
-                          : AppColors.lightBorder,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Save button
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    final name = nameController.text.trim();
-                    final price =
-                        double.tryParse(priceController.text.trim()) ?? 0;
-
-                    if (name.isEmpty || price <= 0) return;
-
-                    final item = existingItem != null
-                        ? existingItem.copyWith(
-                            itemName: name,
-                            price: price,
-                            slot: selectedSlot,
-                          )
-                        : MenuItemModel.create(
-                            date: date,
-                            slot: selectedSlot,
-                            itemName: name,
-                            price: price,
-                          );
-
-                    if (existingItem == null) {
-                      await ref
-                          .read(menuNotifierProvider.notifier)
-                          .addItem(item);
-                    } else {
-                      await ref
-                          .read(menuNotifierProvider.notifier)
-                          .updateItem(item);
-                    }
-
-                    
-
-                    if (context.mounted) Navigator.pop(context);
-                  },
-                  child: Text(
-                    existingItem == null ? 'Add Item' : 'Save Changes',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+      // Use a StatefulWidget so controllers are properly disposed on close
+      builder: (context) => _MenuDialogContent(
+        date: date,
+        existingItem: existingItem,
+        onSave: (item) async {
+          if (existingItem == null) {
+            await ref.read(menuNotifierProvider.notifier).addItem(item);
+          } else {
+            await ref.read(menuNotifierProvider.notifier).updateItem(item);
+          }
+          if (context.mounted) Navigator.pop(context);
+        },
       ),
     );
   }
@@ -484,6 +334,192 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
             },
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
             child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────
+// MENU DIALOG CONTENT
+// StatefulWidget so TextEditingControllers are properly disposed
+// ─────────────────────────────────────
+class _MenuDialogContent extends StatefulWidget {
+  final DateTime date;
+  final MenuItemModel? existingItem;
+  final Future<void> Function(MenuItemModel item) onSave;
+
+  const _MenuDialogContent({
+    required this.date,
+    required this.existingItem,
+    required this.onSave,
+  });
+
+  @override
+  State<_MenuDialogContent> createState() => _MenuDialogContentState();
+}
+
+class _MenuDialogContentState extends State<_MenuDialogContent> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _priceController;
+  late MealSlot _selectedSlot;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(
+      text: widget.existingItem?.itemName ?? '',
+    );
+    _priceController = TextEditingController(
+      text: widget.existingItem?.price.toStringAsFixed(0) ?? '',
+    );
+    _selectedSlot = widget.existingItem?.slot ?? MealSlot.lunch;
+  }
+
+  @override
+  void dispose() {
+    // Properly dispose controllers — this was the memory leak (BUG-07)
+    _nameController.dispose();
+    _priceController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 24,
+        right: 24,
+        top: 24,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.existingItem == null ? 'Add Menu Item' : 'Edit Menu Item',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Meal slot selector
+          Row(
+            children: [
+              _SlotChip(
+                label: 'Lunch',
+                color: AppColors.lunchColor,
+                isSelected: _selectedSlot == MealSlot.lunch,
+                onTap: () => setState(() => _selectedSlot = MealSlot.lunch),
+              ),
+              const SizedBox(width: 10),
+              _SlotChip(
+                label: 'Dinner',
+                color: AppColors.dinnerColor,
+                isSelected: _selectedSlot == MealSlot.dinner,
+                onTap: () => setState(() => _selectedSlot = MealSlot.dinner),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // Item name
+          TextField(
+            controller: _nameController,
+            style: TextStyle(
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
+            ),
+            decoration: InputDecoration(
+              labelText: 'Menu Item',
+              hintText: 'e.g. Chicken Qorma + Roti',
+              filled: true,
+              fillColor: isDark
+                  ? AppColors.darkSurface
+                  : AppColors.lightBackground,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // Price
+          TextField(
+            controller: _priceController,
+            keyboardType: TextInputType.number,
+            style: TextStyle(
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
+            ),
+            decoration: InputDecoration(
+              labelText: 'Price (Rs.)',
+              hintText: 'e.g. 150',
+              filled: true,
+              fillColor: isDark
+                  ? AppColors.darkSurface
+                  : AppColors.lightBackground,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // Save button
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton(
+              onPressed: () async {
+                final name = _nameController.text.trim();
+                final price =
+                    double.tryParse(_priceController.text.trim()) ?? 0;
+                if (name.isEmpty || price <= 0) return;
+
+                final item = widget.existingItem != null
+                    ? widget.existingItem!.copyWith(
+                        itemName: name,
+                        price: price,
+                        slot: _selectedSlot,
+                      )
+                    : MenuItemModel.create(
+                        date: widget.date,
+                        slot: _selectedSlot,
+                        itemName: name,
+                        price: price,
+                      );
+
+                await widget.onSave(item);
+              },
+              child: Text(
+                widget.existingItem == null ? 'Add Item' : 'Save Changes',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+            ),
           ),
         ],
       ),
