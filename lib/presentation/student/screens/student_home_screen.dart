@@ -34,7 +34,8 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
       final payload =
           await LocalNotificationService.getInitialNotificationPayload();
       if (payload == NotificationPayloads.weeklyScreen && mounted) {
-        context.push('/student/weekly');
+        // Home screen already shows the full weekly view — no navigation needed
+        // (student is already on /student when this fires)
       }
     });
   }

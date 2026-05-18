@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../presentation/auth/screens/splash_screen.dart';
 import '../../presentation/auth/screens/login_screen.dart';
 import '../../presentation/student/screens/student_home_screen.dart';
-import '../../presentation/student/screens/weekly_view_screen.dart';
 import '../../presentation/manager/screens/manager_home_screen.dart';
 import '../../providers/auth_provider.dart';
 
@@ -20,9 +19,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/student',
         builder: (_, __) => const StudentHomeScreen(),
-        // routes: [
-        //   GoRoute(path: 'weekly', builder: (_, __) => const WeeklyViewScreen()),
-        // ],
       ),
       GoRoute(path: '/manager', builder: (_, __) => const ManagerHomeScreen()),
     ],

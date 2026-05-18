@@ -21,7 +21,8 @@ void main() async {
 
   LocalNotificationService.onNotificationTap = (payload) {
     if (payload == NotificationPayloads.weeklyScreen) {
-      rootNavigatorKey.currentState?.context.push('/student/weekly');
+      // Home screen already shows the full weekly view — navigate there directly
+      rootNavigatorKey.currentState?.context.go('/student');
     }
   };
 
