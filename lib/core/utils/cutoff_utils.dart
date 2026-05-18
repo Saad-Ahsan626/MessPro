@@ -6,27 +6,37 @@ enum MealType { lunch, dinner }
 class CutoffUtils {
   CutoffUtils._();
 
-  static const int lunchCutoffHour = 10;
-  static const int lunchCutoffMinute = 0;
-  static const int dinnerCutoffHour = 17;
-  static const int dinnerCutoffMinute = 0;
+  // ─────────────────────────────────────
+  // CUTOFF RULE
+  // Any day (lunch OR dinner) locks at
+  // 11:59 PM of the PREVIOUS day.
+  //
+  // Examples:
+  // Tuesday lunch → locks Monday 11:59 PM
+  // Tuesday dinner → locks Monday 11:59 PM
+  // Monday lunch → locks Sunday 11:59 PM
+  // Monday dinner → locks Sunday 11:59 PM
+  //
+  // Once midnight passes for a day →
+  // that day is permanently locked.
+  // No changes allowed even if meal
+  // hasn't started yet.
+  // ─────────────────────────────────────
+
+  static const int cutoffHour = 23;
+  static const int cutoffMinute = 59;
 
   // ─────────────────────────────────────
   // SERVER TIME WITH OFFSET CACHE
-  // First call: fetch from Firestore, save offset
-  // Subsequent calls within 60 min: use cached offset
   // ─────────────────────────────────────
   static Future<DateTime> getServerTime() async {
     try {
-      // Check if we have a cached offset
       final cachedOffset = await CacheService.getServerTimeOffset();
 
       if (cachedOffset != null) {
-        // Use cached offset — no Firestore read needed
         return DateTime.now().add(Duration(milliseconds: cachedOffset));
       }
 
-      // No cache — fetch from Firestore
       final firestore = FirebaseFirestore.instance;
       final ref = firestore.collection('server_time').doc('current');
       await ref.set({'timestamp': FieldValue.serverTimestamp()});
@@ -36,7 +46,6 @@ class CutoffUtils {
 
       if (ts != null) {
         final serverTime = ts.toDate();
-        // Calculate and cache offset
         final offset =
             serverTime.millisecondsSinceEpoch -
             DateTime.now().millisecondsSinceEpoch;
@@ -48,40 +57,96 @@ class CutoffUtils {
     return DateTime.now();
   }
 
+  // ─────────────────────────────────────
+  // CORE LOGIC — Is marking open?
+  //
+  // A day is OPEN for marking if:
+  // server time < 11:59 PM of the day BEFORE the target day
+  //
+  // A day is LOCKED if:
+  // server time >= 11:59 PM of the previous day
+  // (i.e. midnight has passed for that target day)
+  //
+  // MealType parameter kept for API compatibility
+  // but both lunch and dinner use same rule
+  // ─────────────────────────────────────
   static bool isMarkingOpen({
     required DateTime serverTime,
     required DateTime date,
     required MealType meal,
   }) {
-    final today = DateTime(serverTime.year, serverTime.month, serverTime.day);
+    // Strip time from target date — work with calendar day only
     final targetDay = DateTime(date.year, date.month, date.day);
 
-    if (targetDay.isBefore(today)) return false;
-    if (targetDay.isAfter(today)) return true;
+    // The cutoff moment = 11:59 PM of the day BEFORE targetDay
+    final previousDay = targetDay.subtract(const Duration(days: 1));
 
-    if (meal == MealType.lunch) {
-      final cutoff = DateTime(
-        serverTime.year,
-        serverTime.month,
-        serverTime.day,
-        lunchCutoffHour,
-        lunchCutoffMinute,
-      );
-      return serverTime.isBefore(cutoff);
-    } else {
-      final cutoff = DateTime(
-        serverTime.year,
-        serverTime.month,
-        serverTime.day,
-        dinnerCutoffHour,
-        dinnerCutoffMinute,
-      );
-      return serverTime.isBefore(cutoff);
-    }
+    final cutoffMoment = DateTime(
+      previousDay.year,
+      previousDay.month,
+      previousDay.day,
+      cutoffHour, // 23
+      cutoffMinute, // 59
+      0,
+    );
+
+    // Marking is open only if server time is BEFORE cutoff
+    return serverTime.isBefore(cutoffMoment);
   }
 
-  static String cutoffLabel(MealType meal) {
-    if (meal == MealType.lunch) return 'Closed at 10:00 AM';
-    return 'Closed at 5:00 PM';
+  // ─────────────────────────────────────
+  // HUMAN READABLE CUTOFF LABEL
+  // Shown on locked day cards
+  // ─────────────────────────────────────
+  static String cutoffLabel(DateTime date, MealType meal) {
+    final targetDay = DateTime(date.year, date.month, date.day);
+    final previousDay = targetDay.subtract(const Duration(days: 1));
+
+    // Get day name of previous day
+    const dayNames = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+    final prevDayName = dayNames[previousDay.weekday - 1];
+
+    return 'Closed since $prevDayName 11:59 PM';
+  }
+
+  // ─────────────────────────────────────
+  // HELPER — Returns the exact cutoff
+  // DateTime for a given target date
+  // Useful for countdown timer (future)
+  // ─────────────────────────────────────
+  static DateTime cutoffMomentFor(DateTime date) {
+    final targetDay = DateTime(date.year, date.month, date.day);
+    final previousDay = targetDay.subtract(const Duration(days: 1));
+
+    return DateTime(
+      previousDay.year,
+      previousDay.month,
+      previousDay.day,
+      cutoffHour,
+      cutoffMinute,
+      0,
+    );
+  }
+
+  // ─────────────────────────────────────
+  // HELPER — Time remaining until cutoff
+  // Returns null if already past cutoff
+  // Useful for countdown timer (future)
+  // ─────────────────────────────────────
+  static Duration? timeUntilCutoff({
+    required DateTime serverTime,
+    required DateTime date,
+  }) {
+    final cutoff = cutoffMomentFor(date);
+    if (serverTime.isAfter(cutoff)) return null;
+    return cutoff.difference(serverTime);
   }
 }

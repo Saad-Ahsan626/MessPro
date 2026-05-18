@@ -3,6 +3,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/cutoff_utils.dart';
 
 class MealCard extends StatelessWidget {
+  final DateTime date;
   final MealType mealType;
   final bool isMarked;
   final bool isOpen;
@@ -11,6 +12,7 @@ class MealCard extends StatelessWidget {
 
   const MealCard({
     super.key,
+    required this.date,
     required this.mealType,
     required this.isMarked,
     required this.isOpen,
@@ -83,7 +85,7 @@ class MealCard extends StatelessWidget {
                             size: 12, color: Theme.of(context).textTheme.bodyMedium?.color),
                         const SizedBox(width: 4),
                         Text(
-                          CutoffUtils.cutoffLabel(mealType),
+                          CutoffUtils.cutoffLabel(date, mealType),
                           style: TextStyle(
                             fontSize: 11,
                             color: Theme.of(context).textTheme.bodyMedium?.color,
