@@ -13,13 +13,9 @@ class MessDateUtils {
   /// Week 1 = week containing first Thursday of year
   static int weekNumber(DateTime date) {
     final dayOfYear =
-        int.parse(
-          DateTime(
-            date.year,
-            date.month,
-            date.day,
-          ).difference(DateTime(date.year, 1, 1)).inDays.toString(),
-        ) +
+        DateTime(date.year, date.month, date.day)
+            .difference(DateTime(date.year, 1, 1))
+            .inDays +
         1;
     final weekDay = date.weekday;
     return ((dayOfYear - weekDay + 10) / 7).floor();
