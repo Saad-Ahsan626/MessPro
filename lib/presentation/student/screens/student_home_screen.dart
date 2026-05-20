@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/local_notification_service.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/cutoff_utils.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/widgets/offline_banner.dart';
-import '../../../data/models/attendance_model.dart';
 import '../../../providers/attendance_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/connectivity_provider.dart';
