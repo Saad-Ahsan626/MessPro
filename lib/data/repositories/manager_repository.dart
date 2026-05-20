@@ -27,7 +27,7 @@ class ManagerRepository {
 
       // Step 2 — Get student names from cache
       final studentInfoMap = await _getStudentInfosFromCache(
-        [...lunchIds, ...dinnerIds].toSet().toList(),
+        {...lunchIds, ...dinnerIds}.toList(),
       );
 
       final lunchStudents =

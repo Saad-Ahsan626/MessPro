@@ -18,9 +18,8 @@ final weekMenuStreamProvider = StreamProvider<Map<String, List<MenuItemModel>>>(
 // Menu management notifier
 class MenuNotifier extends StateNotifier<AsyncValue<void>> {
   final MenuRepository _repo;
-  final Ref _ref;
 
-  MenuNotifier(this._repo, this._ref) : super(const AsyncValue.data(null));
+  MenuNotifier(this._repo) : super(const AsyncValue.data(null));
 
   Future<void> addItem(MenuItemModel item) async {
     state = const AsyncValue.loading();
@@ -56,5 +55,5 @@ class MenuNotifier extends StateNotifier<AsyncValue<void>> {
 
 final menuNotifierProvider =
     StateNotifierProvider<MenuNotifier, AsyncValue<void>>((ref) {
-      return MenuNotifier(ref.watch(menuRepositoryProvider), ref);
+      return MenuNotifier(ref.watch(menuRepositoryProvider));
     });
