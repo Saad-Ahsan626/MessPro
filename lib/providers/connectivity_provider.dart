@@ -15,5 +15,3 @@ final isOnlineProvider = Provider<bool>((ref) {
     error: (_, __) => false,
   );
 });
-
-final previousOnlineStateProvider = StateProvider<bool>((ref) => true);

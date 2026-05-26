@@ -17,10 +17,6 @@ final serverTimeProvider = FutureProvider<DateTime>((ref) async {
   return CutoffUtils.getServerTime();
 });
 
-// Current week days
-final currentWeekDaysProvider = Provider<List<DateTime>>((ref) {
-  return MessDateUtils.currentWeekDays(DateTime.now());
-});
 
 // ─────────────────────────────────────
 // WEEKLY ATTENDANCE STREAM

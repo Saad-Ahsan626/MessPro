@@ -67,9 +67,7 @@ class AuthRepository {
         );
       }
 
-      if (role == 'student') {
-        await LocalNotificationService.scheduleWeeklyReminder();
-      }
+
 
       return StudentModel.fromMap(data, uid);
     } on FirebaseAuthException catch (e) {
