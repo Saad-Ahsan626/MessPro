@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/meal_count_model.dart';
 import '../../core/utils/date_utils.dart';
@@ -59,8 +60,8 @@ class ManagerRepository {
 
   // ─────────────────────────────────────
   // GET WEEK SUMMARY
-  // Reads 7 daily_count docs (7 reads total)
-  // Much better than reading all attendance docs
+  // Prefers integer count fields (lightweight)
+  // Falls back to array.length for old data
   // ─────────────────────────────────────
   Future<List<DayCountSummary>> getWeekSummary(List<DateTime> weekDays) async {
     final dateKeys = weekDays.map(MessDateUtils.toDateKey).toList();
@@ -71,6 +72,86 @@ class ManagerRepository {
     );
     final snaps = await Future.wait(futures);
 
+    return _buildSummaries(weekDays, dateKeys, snaps);
+  }
+
+  // ─────────────────────────────────────
+  // STREAM — Real-time today's meal counts
+  // Manager sees live updates as students mark
+  // ─────────────────────────────────────
+  Stream<MealCountModel> todayMealCountStream(DateTime today) {
+    final dateKey = MessDateUtils.toDateKey(today);
+
+    return _firestore
+        .collection('daily_counts')
+        .doc(dateKey)
+        .snapshots()
+        .asyncMap((snap) async {
+          if (!snap.exists) return MealCountModel.empty(dateKey);
+
+          final data = snap.data()!;
+          final lunchIds = List<String>.from(data['lunchStudentIds'] ?? []);
+          final dinnerIds = List<String>.from(data['dinnerStudentIds'] ?? []);
+
+          final studentInfoMap = await _getStudentInfosFromCache(
+            {...lunchIds, ...dinnerIds}.toList(),
+          );
+
+          final lunchStudents = lunchIds
+              .map((id) => studentInfoMap[id])
+              .whereType<StudentMealInfo>()
+              .toList()
+            ..sort((a, b) => a.name.compareTo(b.name));
+
+          final dinnerStudents = dinnerIds
+              .map((id) => studentInfoMap[id])
+              .whereType<StudentMealInfo>()
+              .toList()
+            ..sort((a, b) => a.name.compareTo(b.name));
+
+          return MealCountModel(
+            date: dateKey,
+            lunchCount: lunchStudents.length,
+            dinnerCount: dinnerStudents.length,
+            lunchStudents: lunchStudents,
+            dinnerStudents: dinnerStudents,
+          );
+        });
+  }
+
+  // ─────────────────────────────────────
+  // STREAM — Real-time week summary
+  // Uses integer count fields (no array download)
+  // Falls back to array.length for old docs
+  // ─────────────────────────────────────
+  Stream<List<DayCountSummary>> weekSummaryStream(List<DateTime> weekDays) {
+    final dateKeys = weekDays.map(MessDateUtils.toDateKey).toList();
+
+    // Create 7 individual doc streams and combine them
+    final streams = <Stream<DocumentSnapshot<Map<String, dynamic>>>>[];
+    for (final key in dateKeys) {
+      streams.add(
+        _firestore.collection('daily_counts').doc(key).snapshots(),
+      );
+    }
+
+    // Combine all 7 streams — emits whenever any day changes
+    return _combineDocStreams(streams).map((snaps) {
+      return _buildSummaries(weekDays, dateKeys, snaps);
+    });
+  }
+
+  // ─────────────────────────────────────
+  // HELPERS
+  // ─────────────────────────────────────
+
+  /// Extracts counts from doc snapshots.
+  /// Prefers integer count fields; falls back to array.length.
+  List<DayCountSummary> _buildSummaries(
+    List<DateTime> weekDays,
+    List<String> dateKeys,
+    List<DocumentSnapshot<Map<String, dynamic>>> snaps,
+  ) {
     final List<DayCountSummary> summaries = [];
 
     for (int i = 0; i < weekDays.length; i++) {
@@ -80,8 +161,12 @@ class ManagerRepository {
 
       if (snap.exists) {
         final data = snap.data()!;
-        lunchCount = (data['lunchStudentIds'] as List?)?.length ?? 0;
-        dinnerCount = (data['dinnerStudentIds'] as List?)?.length ?? 0;
+        // Prefer integer fields (lightweight, no array download needed)
+        // Fall back to array.length for docs written before the migration
+        lunchCount = (data['lunchCount'] as int?) ??
+            (data['lunchStudentIds'] as List?)?.length ?? 0;
+        dinnerCount = (data['dinnerCount'] as int?) ??
+            (data['dinnerStudentIds'] as List?)?.length ?? 0;
       }
 
       summaries.add(
@@ -95,6 +180,43 @@ class ManagerRepository {
     }
 
     return summaries;
+  }
+
+  /// Combines multiple document snapshot streams into a single stream
+  /// that emits a list of the latest snapshot from each.
+  Stream<List<DocumentSnapshot<Map<String, dynamic>>>> _combineDocStreams(
+    List<Stream<DocumentSnapshot<Map<String, dynamic>>>> streams,
+  ) {
+    // Store latest snapshot from each stream
+    final latestSnaps = List<DocumentSnapshot<Map<String, dynamic>>?>.filled(
+      streams.length,
+      null,
+    );
+
+    // Use a broadcast controller to merge all streams
+    late final controller =
+        StreamController<List<DocumentSnapshot<Map<String, dynamic>>>>();
+    final subscriptions = <StreamSubscription>[];
+
+    for (int i = 0; i < streams.length; i++) {
+      subscriptions.add(
+        streams[i].listen((snap) {
+          latestSnaps[i] = snap;
+          // Only emit when we have all 7 snapshots
+          if (latestSnaps.every((s) => s != null)) {
+            controller.add(latestSnaps.cast<DocumentSnapshot<Map<String, dynamic>>>());
+          }
+        }),
+      );
+    }
+
+    controller.onCancel = () {
+      for (final sub in subscriptions) {
+        sub.cancel();
+      }
+    };
+
+    return controller.stream;
   }
 
   // ─────────────────────────────────────

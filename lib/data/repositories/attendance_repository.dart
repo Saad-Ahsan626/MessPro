@@ -109,18 +109,24 @@ class AttendanceRepository {
       }, SetOptions(merge: true));
 
       // Update daily_counts atomically
+      // Maintain both arrays (for student lists) and integer counts
+      // (for lightweight week summary queries)
       final Map<String, dynamic> countUpdates = {};
 
       if (lunch && !wasLunch) {
         countUpdates['lunchStudentIds'] = FieldValue.arrayUnion([uid]);
+        countUpdates['lunchCount'] = FieldValue.increment(1);
       } else if (!lunch && wasLunch) {
         countUpdates['lunchStudentIds'] = FieldValue.arrayRemove([uid]);
+        countUpdates['lunchCount'] = FieldValue.increment(-1);
       }
 
       if (dinner && !wasDinner) {
         countUpdates['dinnerStudentIds'] = FieldValue.arrayUnion([uid]);
+        countUpdates['dinnerCount'] = FieldValue.increment(1);
       } else if (!dinner && wasDinner) {
         countUpdates['dinnerStudentIds'] = FieldValue.arrayRemove([uid]);
+        countUpdates['dinnerCount'] = FieldValue.increment(-1);
       }
 
       if (countUpdates.isNotEmpty) {
