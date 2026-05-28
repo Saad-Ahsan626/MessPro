@@ -28,24 +28,54 @@ class CutoffUtils {
 
   // ─────────────────────────────────────
   // SERVER TIME WITH OFFSET CACHE
+  // Read-first strategy: avoids write storm
+  // when many users open the app at once.
+  //
+  // 1. Check local cache (0 Firestore ops)
+  // 2. Read shared doc — if recent, use it
+  //    (1 read, 0 writes)
+  // 3. Only write if doc is stale/missing
+  //    (1 write + 1 read — rare)
   // ─────────────────────────────────────
+  static const int _staleThresholdMinutes = 5;
+
   static Future<DateTime> getServerTime() async {
     try {
+      // Step 1 — Try local cache first (zero Firestore ops)
       final cachedOffset = await CacheService.getServerTimeOffset();
-
       if (cachedOffset != null) {
         return DateTime.now().add(Duration(milliseconds: cachedOffset));
       }
 
+      // Step 2 — Read the shared doc (1 read, 0 writes)
       final firestore = FirebaseFirestore.instance;
       final ref = firestore.collection('server_time').doc('current');
+      final snap = await ref.get(const GetOptions(source: Source.server));
+
+      if (snap.exists) {
+        final ts = snap.data()?['timestamp'] as Timestamp?;
+        if (ts != null) {
+          final serverTime = ts.toDate();
+          final docAge = DateTime.now().difference(serverTime).inMinutes.abs();
+
+          // If the doc was written recently by another user, reuse it
+          if (docAge < _staleThresholdMinutes) {
+            final offset =
+                serverTime.millisecondsSinceEpoch -
+                DateTime.now().millisecondsSinceEpoch;
+            await CacheService.saveServerTimeOffset(offset);
+            return serverTime;
+          }
+        }
+      }
+
+      // Step 3 — Doc is stale or missing → write + read (rare)
       await ref.set({'timestamp': FieldValue.serverTimestamp()});
+      final freshSnap = await ref.get();
+      final freshTs = freshSnap.data()?['timestamp'] as Timestamp?;
 
-      final snap = await ref.get();
-      final ts = snap.data()?['timestamp'] as Timestamp?;
-
-      if (ts != null) {
-        final serverTime = ts.toDate();
+      if (freshTs != null) {
+        final serverTime = freshTs.toDate();
         final offset =
             serverTime.millisecondsSinceEpoch -
             DateTime.now().millisecondsSinceEpoch;
@@ -56,6 +86,7 @@ class CutoffUtils {
 
     return DateTime.now();
   }
+
 
   // ─────────────────────────────────────
   // CORE LOGIC — Is marking open?
