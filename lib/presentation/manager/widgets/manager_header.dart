@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/date_utils.dart';
-import '../../../providers/manager_provider.dart';
 
 class ManagerHeader extends ConsumerWidget {
   const ManagerHeader({super.key});
@@ -10,13 +9,7 @@ class ManagerHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final lastRefresh = ref.watch(lastRefreshTimeProvider);
-
     final today = DateTime.now();
-
-    final h = lastRefresh.hour.toString().padLeft(2, '0');
-    final m = lastRefresh.minute.toString().padLeft(2, '0');
-    final s = lastRefresh.second.toString().padLeft(2, '0');
 
     return Container(
       width: double.infinity,
@@ -92,7 +85,7 @@ class ManagerHeader extends ConsumerWidget {
 
           const SizedBox(height: 14),
 
-          // Date + refresh row
+          // Date + live indicator row
           Row(
             children: [
               // Date chip
@@ -132,42 +125,34 @@ class ManagerHeader extends ConsumerWidget {
 
               const Spacer(),
 
-              // Last refresh chip
+              // Live indicator chip
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.darkSurface
-                      : AppColors.lightBackground,
+                  color: AppColors.success.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: isDark
-                        ? AppColors.darkBorder
-                        : AppColors.lightBorder,
+                    color: AppColors.success.withValues(alpha: 0.3),
                   ),
                 ),
-                child: Row(
+                child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.update_rounded,
-                      size: 12,
-                      color: isDark
-                          ? AppColors.darkTextSecondary
-                          : AppColors.lightTextSecondary,
+                      Icons.circle,
+                      size: 8,
+                      color: AppColors.success,
                     ),
-                    const SizedBox(width: 6),
+                    SizedBox(width: 6),
                     Text(
-                      '$h:$m:$s',
+                      'Live',
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.lightTextSecondary,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.success,
                       ),
                     ),
                   ],

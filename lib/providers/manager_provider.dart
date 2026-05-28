@@ -11,22 +11,19 @@ final managerWeekDaysProvider = Provider<List<DateTime>>((ref) {
   return MessDateUtils.currentWeekDays(DateTime.now());
 });
 
-// Today's counts — reads from daily_counts (1 doc = 1 read)
-final todayMealCountProvider = FutureProvider<MealCountModel>((ref) async {
+// Today's counts — real-time stream from daily_counts doc
+// Auto-updates as students mark meals (no manual refresh needed)
+final todayMealCountProvider = StreamProvider<MealCountModel>((ref) {
   final repo = ref.watch(managerRepositoryProvider);
-  return repo.getTodayMealCounts(DateTime.now());
+  return repo.todayMealCountStream(DateTime.now());
 });
 
-// Week summary — reads 7 daily_count docs (7 reads total)
-final weekSummaryProvider = FutureProvider<List<DayCountSummary>>((ref) async {
+// Week summary — real-time stream from 7 daily_count docs
+// Uses lightweight integer count fields when available
+final weekSummaryProvider = StreamProvider<List<DayCountSummary>>((ref) {
   final repo = ref.watch(managerRepositoryProvider);
   final weekDays = ref.watch(managerWeekDaysProvider);
-  return repo.getWeekSummary(weekDays);
-});
-
-// Last refresh time
-final lastRefreshTimeProvider = StateProvider<DateTime>((ref) {
-  return DateTime.now();
+  return repo.weekSummaryStream(weekDays);
 });
 
 // Name cache refresh notifier

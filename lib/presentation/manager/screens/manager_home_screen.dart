@@ -46,8 +46,6 @@ class ManagerHomeScreen extends ConsumerWidget {
               onRefresh: () async {
                 ref.invalidate(todayMealCountProvider);
                 ref.invalidate(weekSummaryProvider);
-                ref.read(lastRefreshTimeProvider.notifier).state =
-                    DateTime.now();
                 await Future.delayed(const Duration(milliseconds: 500));
               },
               child: ListView(
@@ -291,7 +289,6 @@ class ManagerHomeScreen extends ConsumerWidget {
             onPressed: () {
               ref.invalidate(todayMealCountProvider);
               ref.invalidate(weekSummaryProvider);
-              ref.read(lastRefreshTimeProvider.notifier).state = DateTime.now();
             },
           ),
 
