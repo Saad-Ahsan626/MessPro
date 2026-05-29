@@ -200,13 +200,18 @@ class ManagerRepository {
 
     for (int i = 0; i < streams.length; i++) {
       subscriptions.add(
-        streams[i].listen((snap) {
-          latestSnaps[i] = snap;
-          // Only emit when we have all 7 snapshots
-          if (latestSnaps.every((s) => s != null)) {
-            controller.add(latestSnaps.cast<DocumentSnapshot<Map<String, dynamic>>>());
-          }
-        }),
+        streams[i].listen(
+          (snap) {
+            latestSnaps[i] = snap;
+            // Only emit when we have all 7 snapshots
+            if (latestSnaps.every((s) => s != null)) {
+              controller.add(latestSnaps.cast<DocumentSnapshot<Map<String, dynamic>>>());
+            }
+          },
+          // Forward any stream error to the controller so the UI
+          // can surface it via StreamProvider's error state
+          onError: controller.addError,
+        ),
       );
     }
 
