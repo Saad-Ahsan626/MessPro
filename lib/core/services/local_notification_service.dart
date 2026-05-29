@@ -229,16 +229,19 @@ class LocalNotificationService {
       daysUntilSunday = 7;
     }
 
-    var scheduledDate = tz.TZDateTime(
+    // Use add(Duration) so Dart handles month/year rollovers correctly.
+    // Direct arithmetic (now.day + daysUntilSunday) overflows at month
+    // boundaries (e.g. May 30 + 5 = day 35, which is invalid).
+    final target = now.add(Duration(days: daysUntilSunday));
+
+    return tz.TZDateTime(
       karachi,
-      now.year,
-      now.month,
-      now.day + daysUntilSunday,
+      target.year,
+      target.month,
+      target.day,
       20, // 8 PM
       0,
       0,
     );
-
-    return scheduledDate;
   }
 }
