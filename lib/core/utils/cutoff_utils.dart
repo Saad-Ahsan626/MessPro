@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import '../services/cache_service.dart';
 
 enum MealType { lunch, dinner }
@@ -82,7 +83,12 @@ class CutoffUtils {
         await CacheService.saveServerTimeOffset(offset);
         return serverTime;
       }
-    } catch (_) {}
+    } catch (e, st) {
+      // Log the error so developers can diagnose server-time issues.
+      // Falling back to device time — cutoff checks may be inaccurate
+      // if the device clock is significantly skewed.
+      debugPrint('[CutoffUtils] getServerTime() failed: $e\n$st');
+    }
 
     return DateTime.now();
   }
