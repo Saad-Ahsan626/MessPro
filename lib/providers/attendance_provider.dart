@@ -32,8 +32,13 @@ final weeklyAttendanceStreamProvider = StreamProvider<WeeklyAttendanceModel>((
   final firebaseUser = ref.watch(authUserProvider).asData?.value;
   if (firebaseUser == null) return const Stream.empty();
 
+  // Watch server time so this stream is recreated when the week changes
+  // (e.g., app kept open past midnight into a new week)
+  final serverTime = ref.watch(serverTimeProvider);
+  final now = serverTime.asData?.value ?? DateTime.now();
+
   final repo = ref.watch(attendanceRepositoryProvider);
-  return repo.weekAttendanceStream(uid: firebaseUser.uid, anyDayInWeek: DateTime.now());
+  return repo.weekAttendanceStream(uid: firebaseUser.uid, anyDayInWeek: now);
 });
 
 // ─────────────────────────────────────
@@ -44,11 +49,12 @@ final todayPendingSyncProvider = FutureProvider<bool>((ref) async {
   final firebaseUser = ref.watch(authUserProvider).asData?.value;
   if (firebaseUser == null) return false;
 
+  // Use server time so "today" stays correct if app crosses midnight
+  final serverTime = ref.watch(serverTimeProvider);
+  final now = serverTime.asData?.value ?? DateTime.now();
+
   final repo = ref.watch(attendanceRepositoryProvider);
-  final weekDocId = MessDateUtils.weeklyAttendanceDocId(
-    firebaseUser.uid,
-    DateTime.now(),
-  );
+  final weekDocId = MessDateUtils.weeklyAttendanceDocId(firebaseUser.uid, now);
   return repo.isPendingSync(weekDocId);
 });
 

@@ -25,11 +25,23 @@ class MessDateUtils {
     return ((thursday.difference(yearStart).inDays) / 7).floor() + 1;
   }
 
-  /// Returns attendance document ID for weekly structure
-  /// Format: {uid}_W{weekNumber}_{year}
+  /// Returns the ISO 8601 year that "owns" the given date.
+  /// This is the calendar year of the Thursday of the date's ISO week.
+  /// Differs from date.year only for days in the year-boundary week
+  /// (e.g., Dec 29, 2025 is in ISO week 1 of 2026 → returns 2026).
+  static int isoYearOf(DateTime date) {
+    final d = DateTime(date.year, date.month, date.day);
+    final thursday = d.add(Duration(days: DateTime.thursday - d.weekday));
+    return thursday.year;
+  }
+
+  /// Returns attendance document ID for weekly structure.
+  /// Format: {uid}_W{weekNumber}_{isoYear}
+  /// Uses the ISO year (Thursday's year) so that year-boundary weeks
+  /// consistently map to a single document.
   static String weeklyAttendanceDocId(String uid, DateTime date) {
     final week = weekNumber(date);
-    final year = date.year;
+    final year = isoYearOf(date); // ISO year, not calendar year
     return '${uid}_W${week}_$year';
   }
 

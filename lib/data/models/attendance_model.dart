@@ -29,7 +29,7 @@ class WeeklyAttendanceModel {
     required DateTime date,
   }) {
     final week = MessDateUtils.weekNumber(date);
-    final year = date.year;
+    final year = MessDateUtils.isoYearOf(date); // ISO year, not calendar year
     final docId = '${studentId}_W${week}_$year';
 
     return WeeklyAttendanceModel(

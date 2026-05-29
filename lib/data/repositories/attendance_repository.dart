@@ -101,7 +101,7 @@ class AttendanceRepository {
       transaction.set(weekRef, {
         'studentId': uid,
         'weekNumber': MessDateUtils.weekNumber(date),
-        'year': date.year,
+        'year': MessDateUtils.isoYearOf(date), // ISO year matches the doc ID suffix
         'days': {
           dateKey: {'lunch': lunch, 'dinner': dinner},
         },
