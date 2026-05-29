@@ -70,6 +70,17 @@ class AttendanceNotifier extends StateNotifier<AsyncValue<void>> {
     required bool lunch,
     required bool dinner,
   }) async {
+    // Guard: bail out if the UID is empty (provider was created before auth
+    // had emitted a value). Writing with an empty UID would create a
+    // corrupted Firestore document: attendance/_W<week>_<year>.
+    if (_uid.isEmpty) {
+      state = AsyncValue.error(
+        Exception('Cannot mark meal: user is not authenticated yet.'),
+        StackTrace.current,
+      );
+      return;
+    }
+
     state = const AsyncValue.loading();
     try {
       final isOnline = _ref.read(isOnlineProvider);
