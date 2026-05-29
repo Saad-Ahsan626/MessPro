@@ -31,7 +31,7 @@ class AuthRepository {
       // Step 2 — Firebase Auth sign in
       final credential = await _auth.signInWithEmailAndPassword(
         email: email.trim(),
-        password: password.trim(),
+        password: password, // Do NOT trim — passwords are space-sensitive
       );
 
       final uid = credential.user!.uid;
