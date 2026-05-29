@@ -493,9 +493,27 @@ class _MenuDialogContentState extends State<_MenuDialogContent> {
             child: ElevatedButton(
               onPressed: () async {
                 final name = _nameController.text.trim();
-                final price =
-                    double.tryParse(_priceController.text.trim()) ?? 0;
-                if (name.isEmpty || price <= 0) return;
+                final priceText = _priceController.text.trim();
+                final price = double.tryParse(priceText) ?? 0;
+
+                if (name.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Please enter a menu item name.'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                  return;
+                }
+                if (price <= 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Please enter a valid price greater than 0.'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                  return;
+                }
 
                 final item = widget.existingItem != null
                     ? widget.existingItem!.copyWith(
