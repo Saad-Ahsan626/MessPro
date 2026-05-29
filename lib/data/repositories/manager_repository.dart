@@ -243,16 +243,20 @@ class ManagerRepository {
       final allCached = uids.every((uid) => cachedNames.containsKey(uid));
 
       if (allCached) {
-        // Perfect — use cache entirely, zero Firestore reads
-        return cachedNames.map(
-          (uid, data) => MapEntry(
-            uid,
-            StudentMealInfo(
-              studentId: uid,
-              name: data['name'] ?? 'Unknown',
-              rollNumber: data['rollNumber'] ?? '—',
-            ),
-          ),
+        // Perfect — use cache entirely, zero Firestore reads.
+        // Build result from only the *requested* UIDs, not the entire cache.
+        return Map.fromEntries(
+          uids.map((uid) {
+            final data = cachedNames[uid]!;
+            return MapEntry(
+              uid,
+              StudentMealInfo(
+                studentId: uid,
+                name: data['name'] ?? 'Unknown',
+                rollNumber: data['rollNumber'] ?? '—',
+              ),
+            );
+          }),
         );
       }
     }
