@@ -9,16 +9,20 @@ class MessDateUtils {
     return '$y-$m-$d';
   }
 
-  /// Returns ISO week number for a given date
-  /// Week 1 = week containing first Thursday of year
+  /// Returns ISO 8601 week number for a given date.
+  /// Week 1 = week containing the first Thursday of the year.
+  /// Weeks start on Monday. Handles year-boundary edge cases correctly
+  /// (e.g., Dec 29 may be week 1 of the next year).
   static int weekNumber(DateTime date) {
-    final dayOfYear =
-        DateTime(date.year, date.month, date.day)
-            .difference(DateTime(date.year, 1, 1))
-            .inDays +
-        1;
-    final weekDay = date.weekday;
-    return ((dayOfYear - weekDay + 10) / 7).floor();
+    final d = DateTime(date.year, date.month, date.day);
+    // Find the Thursday of this ISO week (Mon=1 … Sun=7)
+    // Adding (DateTime.thursday - weekday) shifts correctly for all days,
+    // including negative offsets (Fri/Sat/Sun go back to their week's Thursday)
+    final thursday = d.add(Duration(days: DateTime.thursday - d.weekday));
+    // January 1st of the ISO year that owns this Thursday
+    final yearStart = DateTime(thursday.year, 1, 1);
+    // Number of full weeks elapsed since Jan 1 of that year
+    return ((thursday.difference(yearStart).inDays) / 7).floor() + 1;
   }
 
   /// Returns attendance document ID for weekly structure
